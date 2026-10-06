@@ -94,7 +94,7 @@ const RENDERERS: Record<string, (props: { data: Json }) => ReactNode> = {
 }
 
 export function PresetBlockRenderer({ blockType, data }: { blockType: string; data: Json }) {
-  const Renderer = RENDERERS[blockType]
+  const Renderer = Object.hasOwn(RENDERERS, blockType) ? RENDERERS[blockType] : undefined
   if (!Renderer) {
     return (
       <div className="pb-unsupported" data-block-type={blockType}>

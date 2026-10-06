@@ -143,8 +143,8 @@ function sanitizePresetBlock(node: Json, seenBlockIds: Set<string>): Json | unde
   if (typeof blockType !== 'string' || !BLOCK_TYPE_PATTERN.test(blockType)) return undefined
 
   let blockId = typeof attrs.blockId === 'string' && BLOCK_ID_PATTERN.test(attrs.blockId) ? attrs.blockId : undefined
-  if (!blockId || seenBlockIds.has(blockId)) blockId = crypto.randomUUID()
-  seenBlockIds.add(blockId)
+  if (!blockId || seenBlockIds.has(blockId.toLowerCase())) blockId = crypto.randomUUID()
+  seenBlockIds.add(blockId.toLowerCase())
 
   let data: Json = {}
   let version = 0

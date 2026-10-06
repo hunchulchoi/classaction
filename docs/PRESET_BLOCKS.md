@@ -6,7 +6,9 @@
 
 - 프리셋 블록은 TipTap 문서 안의 `presetBlock` 아톰 노드다. `blockType`·`blockId`(UUID)·`version`·`data` 속성을 가지며, 삽입 위치·순서·삭제·실행취소는 ProseMirror 문서 모델이 그대로 제공한다.
 - 공통 계약은 선언형 필드 스펙(`src/editor/blocks/fields.ts`의 `FieldSpec`)이다. 한 정의가 저장 정제(`sanitizeByFields`), 기본값(`defaultByFields`), 검증(`validateByFields`), 에디터 폼, 공개 렌더러를 모두 이끈다.
-- 알 수 없는 `blockType`은 노드를 유지하고 `data`를 비운 뒤 렌더러에서 fallback 박스를 출력한다. 스키마를 모르는 구버전 데이터가 콘텐츠를 깨지 않게 한다.
+- 알 수 없는 `blockType`은 노드를 유지하고 `data`를 비운 뒤 렌더러에서 fallback 박스를 출력한다. 스키마를 모르는 구버전 데이터가 콘텐츠를 깨지 않게 한다. 렌더러는 프로토타입 이름(constructor 등)도 fallback으로 보낸다.
+- 클립보드 복사/붙여넣기는 노드 속성을 `data-block-*` 속성으로 JSON 직렬화해 data를 보존한다. blockId는 대소문자를 무시하고 중복 시 재발급한다.
+- 입력 상한(텍스트 500자·태그 100자·목록 50개)은 정제 단계에서 처리 전에 먼저 자르고, 에디터 폼도 같은 상한을 UI에 반영해 조용한 잘림을 막는다.
 - 저장 경로는 CMS-101과 동일: `sanitizeContentDoc`가 blockId 생성·중복 재발급·버전 보정·타입별 data 정제를 수행하고 `beforeChange` 훅이 저장 전에 실행된다.
 
 ## 블록 정의 (`src/editor/blocks/registry.ts`)

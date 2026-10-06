@@ -108,6 +108,8 @@ test('renders preset blocks per type and falls back for unknown types', () => {
       block('faqList', { items: [{ question: '비용은?', answer: '무료입니다' }] }),
       block('notices', { caseNumber: '2026가합1234' }),
       block('futureBlockType', { some: 'data' }),
+      block('constructor', { some: 'data' }),
+      block('__proto__', { some: 'data' }),
     ],
   })
   for (const fragment of [
@@ -128,4 +130,5 @@ test('renders preset blocks per type and falls back for unknown types', () => {
     assert.ok(html.includes(fragment), `missing: ${fragment}\n${html}`)
   }
   assert.doesNotMatch(html, /some.*data.*data-block-type|on\w+=/i)
+  assert.equal((html.match(/pb-unsupported/g) ?? []).length, 3, 'constructor/__proto__ must hit the fallback, not a component lookup')
 })

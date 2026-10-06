@@ -72,6 +72,34 @@ test('block validate reports required field errors in Korean', () => {
   )
 })
 
+test('validators stay safe on raw unsanitized data', () => {
+  const damage = getBlockDefinition('damageList')
+  assert.doesNotThrow(() => damage.validateData({ leaked: null, encrypted: 'x' } as never))
+  assert.ok(damage.validateData({ leaked: [null, ''], encrypted: [] } as never).length > 0, 'empty strings must not satisfy required')
+  assert.deepEqual(damage.validateData(damage.sanitizeData({ leaked: ['이름'] })), [])
+
+  const fee = getBlockDefinition('feeStructure')
+  assert.ok(fee.validateData({ preset: null, items: [{ label: 'x', value: 'y' }] } as never).length > 0, 'invalid select value must fail')
+  assert.doesNotThrow(() => fee.validateData({ preset: 'free', items: [null, { label: 'a', value: 'b' }] } as never))
+
+  const faq = getBlockDefinition('faqList')
+  assert.doesNotThrow(() => faq.validateData({ items: ['nope'] } as never))
+  assert.ok(faq.validateData({ items: ['nope'] } as never).length > 0)
+})
+
+test('block ids deduplicate case-insensitively', () => {
+  const id = 'A0D3BB9E-1111-4222-8333-444455556666'
+  const sanitized = sanitizeContentDoc({
+    type: 'doc',
+    content: [
+      { type: 'presetBlock', attrs: { blockType: 'notices', blockId: id, data: { caseNumber: 'x' } } },
+      { type: 'presetBlock', attrs: { blockType: 'notices', blockId: id.toLowerCase(), data: { caseNumber: 'y' } } },
+    ],
+  })
+  const [a, b] = sanitized.content as { attrs: { blockId: string } }[]
+  assert.notEqual(a.attrs.blockId.toLowerCase(), b.attrs.blockId.toLowerCase(), 'case variants of one id must not coexist')
+})
+
 test('sanitizeContentDoc handles presetBlock nodes end to end', () => {
   const doc = {
     type: 'doc',

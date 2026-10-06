@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
 import { getBlockDefinition } from '../../editor/blocks/registry'
-import { cleanText, type FieldSpec } from '../../editor/blocks/fields'
+import { cleanText, MAX_FIELD_TEXT, MAX_LIST_ITEMS, type FieldSpec } from '../../editor/blocks/fields'
 
 type Json = Record<string, unknown>
 
@@ -34,7 +34,9 @@ function StringListField({ field, value, onChange }: { field: FieldSpec; value: 
         ))}
         <input
           value={draft}
-          placeholder="입력 후 Enter"
+          placeholder={items.length >= MAX_LIST_ITEMS ? '최대 50개' : '입력 후 Enter'}
+          disabled={items.length >= MAX_LIST_ITEMS}
+          maxLength={100}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
@@ -67,6 +69,7 @@ function GroupListField({ field, value, onChange }: { field: Extract<FieldSpec, 
                 <input
                   type={sub.kind === 'date' ? 'date' : 'text'}
                   value={(row[sub.key] as string) ?? ''}
+                  maxLength={sub.kind === 'date' ? 40 : MAX_FIELD_TEXT}
                   onChange={(e) => update(index, sub.key, e.target.value)}
                 />
               </label>
@@ -79,15 +82,15 @@ function GroupListField({ field, value, onChange }: { field: Extract<FieldSpec, 
           </div>
         </div>
       ))}
-      <button type="button" className="pbf-add" onClick={add}>
-        + 항목 추가
+      <button type="button" className="pbf-add" disabled={items.length >= MAX_LIST_ITEMS} onClick={add}>
+        {items.length >= MAX_LIST_ITEMS ? `최대 ${MAX_LIST_ITEMS}개` : '+ 항목 추가'}
       </button>
     </div>
   )
 }
 
 export function PresetBlockView({ node, updateAttributes, deleteNode, selected }: NodeViewProps) {
-  const attrs = node.attrs as { blockType?: string; data?: Json }
+  const attrs = node.attrs as { blockType?: string; blockId?: string; data?: Json }
   const data = attrs.data ?? {}
 
   let def: ReturnType<typeof getBlockDefinition> | undefined
@@ -127,6 +130,7 @@ export function PresetBlockView({ node, updateAttributes, deleteNode, selected }
                   <input
                     type={field.kind === 'date' ? 'date' : 'text'}
                     value={(data[field.key] as string) ?? ''}
+                    maxLength={field.kind === 'date' ? 40 : MAX_FIELD_TEXT}
                     onChange={(e) => setField(field.key, e.target.value)}
                   />
                 </label>
@@ -145,7 +149,7 @@ export function PresetBlockView({ node, updateAttributes, deleteNode, selected }
                 </label>
               )
             case 'stringList':
-              return <StringListField key={field.key} field={field} value={data[field.key]} onChange={(items) => setField(field.key, items)} />
+              return <StringListField key={`${attrs.blockId}-${field.key}`} field={field} value={data[field.key]} onChange={(items) => setField(field.key, items)} />
             case 'groupList':
               return <GroupListField key={field.key} field={field} value={data[field.key]} onChange={(items) => setField(field.key, items)} />
           }

@@ -50,7 +50,10 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
       { key: 'leaked', kind: 'stringList', label: '유출 확인 항목', required: true },
       { key: 'encrypted', kind: 'stringList', label: '암호화 항목' },
     ],
-    (data) => ((data.leaked as string[]).length + (data.encrypted as string[]).length === 0 ? ['항목을 하나 이상 입력해야 합니다.'] : []),
+    (data) => {
+      const count = (value: unknown) => (Array.isArray(value) ? value.filter((item) => typeof item === 'string' && item.trim()).length : 0)
+      return count(data.leaked) + count(data.encrypted) === 0 ? ['항목을 하나 이상 입력해야 합니다.'] : []
+    },
   ),
   defineBlock('feeStructure', '비용·참여 절차 안내', [
     {

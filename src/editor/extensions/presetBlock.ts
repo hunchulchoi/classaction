@@ -12,10 +12,32 @@ export const PresetBlock = Node.create({
 
   addAttributes() {
     return {
-      blockType: { default: '' },
-      blockId: { default: '' },
-      version: { default: 0 },
-      data: { default: {} },
+      blockType: {
+        default: '',
+        parseHTML: (el) => el.getAttribute('data-block-type') ?? '',
+        renderHTML: (attrs) => ({ 'data-block-type': String(attrs.blockType ?? '') }),
+      },
+      blockId: {
+        default: '',
+        parseHTML: (el) => el.getAttribute('data-block-id') ?? '',
+        renderHTML: (attrs) => ({ 'data-block-id': String(attrs.blockId ?? '') }),
+      },
+      version: {
+        default: 0,
+        parseHTML: (el) => Number(el.getAttribute('data-block-version')) || 0,
+        renderHTML: (attrs) => ({ 'data-block-version': String(attrs.version ?? 0) }),
+      },
+      data: {
+        default: {},
+        parseHTML: (el) => {
+          try {
+            return JSON.parse(el.getAttribute('data-block-data') ?? '{}') as Record<string, unknown>
+          } catch {
+            return {}
+          }
+        },
+        renderHTML: (attrs) => ({ 'data-block-data': JSON.stringify(attrs.data ?? {}) }),
+      },
     }
   },
 
@@ -24,6 +46,6 @@ export const PresetBlock = Node.create({
   },
 
   renderHTML({ HTMLAttributes }) {
-    return ['div', mergeAttributes(HTMLAttributes, { 'data-preset-block': HTMLAttributes.blockType })]
+    return ['div', mergeAttributes(HTMLAttributes, { 'data-preset-block': '' })]
   },
 })
