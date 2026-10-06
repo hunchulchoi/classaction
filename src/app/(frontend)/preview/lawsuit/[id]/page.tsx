@@ -29,7 +29,7 @@ export default async function LawsuitPreviewPage({ params }: { params: Promise<{
   const { faqItems, noticeItems } = await loadCaseContext(payload, doc.id, new Date())
 
   return (
-    <main className="case-shell preview-shell">
+    <main className="case-shell preview-shell" id="main-content">
       <CaseView doc={doc as CaseViewDoc} faqItems={faqItems} noticeItems={noticeItems} now={new Date()} preview />
       <p className="case-back">
         <Link href={`/admin/collections/lawsuits/${id}`}>← 편집 화면으로 돌아가기</Link>

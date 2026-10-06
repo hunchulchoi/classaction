@@ -29,3 +29,10 @@
 - 실검증: 발행 팝업 SSR 다이얼로그·배너 스택 렌더 확인.
 - `npm test` 91개, typecheck, lint, build 통과.
 - 잔여 수동 검증(브라우저): 포커스 트랩·스크롤 안내 소멸·오늘 안 보기 재노출·모바일 겹침.
+
+## 반응형·접근성·공통 오류 (WEB-004)
+
+- 스킵 링크("본문 바로가기")로 키보드 첫 이동 지원, `id="main-content"`를 각 페이지 `<main>`에 부여.
+- 전역 `:focus-visible` 아웃라인, `prefers-reduced-motion` 시 전환/애니메이션 무력화.
+- 커스텀 `not-found.tsx`(한국어 404 + 목록 복귀 링크), `(home)` 스코프 `loading.tsx`, 재시도 `error.tsx`.
+- `overflow-wrap`·이미지 `max-width`로 장문·큰 이미지 가로 넘침 방지, 375px 이하 스테퍼/탭/CTA 축소.

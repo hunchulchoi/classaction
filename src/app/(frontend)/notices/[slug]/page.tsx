@@ -52,7 +52,7 @@ export default async function NoticePage({ params }: { params: Promise<{ slug: s
   const back = lawsuit?.slug ? `/case/${lawsuit.slug}#notices` : '/'
 
   return (
-    <main className="case-shell">
+    <main className="case-shell" id="main-content">
       <header className="site-header">
         <Link className="wordmark" href="/" aria-label="집단소송센터 홈">
           법무법인 지향 <span>집단소송센터</span>

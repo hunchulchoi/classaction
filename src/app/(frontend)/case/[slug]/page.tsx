@@ -39,7 +39,7 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
   const { faqItems, noticeItems } = await loadCaseContext(payload, doc.id, new Date())
 
   return (
-    <main className="case-shell">
+    <main className="case-shell" id="main-content">
       <header className="site-header">
         <Link className="wordmark" href="/" aria-label="집단소송센터 홈">
           법무법인 지향 <span>집단소송센터</span>

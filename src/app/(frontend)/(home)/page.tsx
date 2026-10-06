@@ -32,7 +32,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const filteredOut = result.docs.length > 0 && items.length === 0
 
   return (
-    <main className="home-shell">
+    <main className="home-shell" id="main-content">
       <header className="site-header">
         <Link className="wordmark" href="/" aria-label="집단소송센터 홈">
           법무법인 지향 <span>집단소송센터</span>
