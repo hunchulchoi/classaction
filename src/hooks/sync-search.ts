@@ -42,6 +42,41 @@ export const syncSearchIndex: CollectionAfterChangeHook = async ({ doc, collecti
     } else {
       await deleteSearchDoc(searchDocId(type, doc.id))
     }
+    // 부모 사건 변경 시 소속 공지/FAQ도 공개 조건을 재평가한다.
+    if (type === 'lawsuit') {
+      const parentPublicNow = isPublic(doc)
+      for (const child of ['notices', 'faqs'] as const) {
+        const children = await req.payload.find({
+          collection: child,
+          where: { lawsuit: { equals: doc.id } },
+          depth: 0,
+          limit: 200,
+          overrideAccess: true,
+        })
+        for (const childDoc of children.docs as unknown as Record<string, unknown>[]) {
+          const childType = typeOf(child)
+          if (!childType) continue
+          const childIsDraft = (childDoc as { _status?: string })._status === 'draft'
+          const childPublic = isPublic(childDoc as { publicationStatus?: string; deletedAt?: string | null })
+          if (!parentPublicNow || !childPublic) {
+            // 부모 비공개/삭제이거나 자식이 비공개면 발행 기록이 있어도 제거.
+            await deleteSearchDoc(searchDocId(childType, childDoc.id as number))
+          } else {
+            // 마지막 저장이 초안이면 발행본 내용으로 색인한다.
+            const indexable = childIsDraft
+              ? ((await req.payload
+                  .findByID({ collection: child, id: childDoc.id as number, draft: false, overrideAccess: true })
+                  .catch(() => undefined)) as unknown as Record<string, unknown> | undefined)
+              : childDoc
+            if (indexable && isPublic(indexable as { publicationStatus?: string; deletedAt?: string | null })) {
+              await indexSearchDoc(toSearchDoc(childType, indexable, doc as { slug?: string }))
+            } else {
+              await deleteSearchDoc(searchDocId(childType, childDoc.id as number))
+            }
+          }
+        }
+      }
+    }
   } catch (err) {
     console.error(`[search] index sync failed for ${collection.slug}/${doc.id}:`, (err as Error).message)
   }
