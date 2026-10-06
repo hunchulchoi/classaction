@@ -29,6 +29,37 @@ test('recruitment closes exactly at the deadline instant', () => {
   assert.equal(effectiveRecruitmentStatus(law, T('2026-10-07T00:00:00.000Z')), 'recruitmentClosed')
 })
 
+test('date-only and offsetless deadlines are interpreted in Asia/Seoul', () => {
+  const dateOnly = { recruitmentStatus: 'recruiting', recruitmentDeadline: '2026-10-06' }
+  assert.equal(effectiveRecruitmentStatus(dateOnly, T('2026-10-06T00:00:00.000Z')), 'recruiting', 'UTC midnight is still open')
+  assert.equal(effectiveRecruitmentStatus(dateOnly, T('2026-10-06T14:59:59.999Z')), 'recruiting')
+  assert.equal(effectiveRecruitmentStatus(dateOnly, T('2026-10-06T15:00:00.000Z')), 'recruitmentClosed', 'next-day 00:00 KST boundary')
+
+  const naive = { recruitmentStatus: 'recruiting', recruitmentDeadline: '2026-10-06 18:30' }
+  assert.equal(effectiveRecruitmentStatus(naive, T('2026-10-06T09:29:59.000Z')), 'recruiting')
+  assert.equal(effectiveRecruitmentStatus(naive, T('2026-10-06T09:30:00.000Z')), 'recruitmentClosed', 'naive datetime reads as KST')
+
+  const spaced = { recruitmentStatus: 'recruiting', recruitmentDeadline: '2026-10-06T18:30:00+09:00' }
+  assert.equal(effectiveRecruitmentStatus(spaced, T('2026-10-06T09:30:00.000Z')), 'recruitmentClosed', 'explicit offset honoured')
+})
+
+test('unparseable deadlines never close and never drive CTA', () => {
+  const law = { recruitmentStatus: 'recruiting', recruitmentDeadline: 'not a date' }
+  assert.equal(effectiveRecruitmentStatus(law, boundary), 'recruiting')
+  assert.equal(
+    isCtaCandidate({ ...law, publicationStatus: 'published', showCTA: true, applicationUrl: 'https://a.b/c' }, boundary),
+    false,
+  )
+})
+
+test('unknown stored statuses rank last instead of NaN', () => {
+  const odd = { slug: 'o', recruitmentStatus: 'surprise', publishedAt: '2026-01-01T00:00:00Z' }
+  const recruiting = { slug: 'r', recruitmentStatus: 'recruiting', publishedAt: '2026-01-01T00:00:00Z' }
+  assert.ok(comparePublicLawsuits(odd, recruiting, boundary) > 0)
+  assert.ok(Number.isFinite(comparePublicLawsuits(odd, { slug: 'z', recruitmentStatus: 'weird2' }, boundary)))
+  assert.equal(isCtaCandidate({ ...odd, publicationStatus: 'published', showCTA: true, applicationUrl: 'https://a.b' }, boundary), false)
+})
+
 test('status without deadline or already past recruiting stays untouched', () => {
   assert.equal(effectiveRecruitmentStatus({ recruitmentStatus: 'recruiting', recruitmentDeadline: null }, boundary), 'recruiting')
   assert.equal(effectiveRecruitmentStatus({ recruitmentStatus: 'recruiting' }, boundary), 'recruiting')
@@ -111,24 +142,42 @@ test('lawsuit reads expose the effective recruitment status without touching oth
   assert.equal(other.recruitmentStatus, 'inProgress')
 })
 
-test('close-expired task updates only overdue recruiting docs and reports the count', async () => {
-  const calls: { where: unknown; data: unknown }[] = []
+test('read correction is skipped for staff and partial selects', () => {
+  const doc = { title: 'x', recruitmentStatus: 'recruiting', recruitmentDeadline: '2020-01-01T00:00:00.000Z' }
+  const staff = applyEffectiveRecruitmentStatus({ doc, req: { user: { id: 1 } } } as never) as typeof doc
+  assert.equal(staff.recruitmentStatus, 'recruiting', 'staff must see the stored value, not a baked correction')
+  const partial = applyEffectiveRecruitmentStatus({ doc: { title: 'x', recruitmentStatus: 'recruiting' } } as never) as typeof doc
+  assert.equal(partial.recruitmentStatus, 'recruiting', 'missing deadline means nothing to evaluate')
+  const statusless = applyEffectiveRecruitmentStatus({ doc: { title: 'x' } } as never) as Record<string, unknown>
+  assert.equal('recruitmentStatus' in statusless, false, 'must not invent a status field')
+})
+
+test('close-expired task performs an atomic conditional update and audits each change', async () => {
+  const updateCalls: { where: unknown; data: unknown; returning?: boolean }[] = []
+  const creates: Record<string, unknown>[] = []
   const req = {
     payload: {
-      update: async (args: { where: unknown; data: unknown }) => {
-        calls.push(args)
-        return { docs: [{ id: 1 }, { id: 2 }] }
+      db: {
+        updateMany: async (args: { where: unknown; data: unknown; returning?: boolean }) => {
+          updateCalls.push(args)
+          return [{ id: 7 }, { id: 8 }]
+        },
+      },
+      create: async (args: Record<string, unknown>) => {
+        creates.push(args)
+        return {}
       },
     },
   }
   const handler = closeExpiredRecruitmentTask.handler as unknown as (args: { req: unknown }) => Promise<{ output: { closed: number } }>
   const result = await handler({ req })
-  assert.equal(calls.length, 1)
-  const where = calls[0].where as { and: { recruitmentDeadline?: { less_than_equal: string } }[] }
-  const deadlineClause = where.and.find((clause) => clause.recruitmentDeadline)
-  assert.ok(deadlineClause?.recruitmentDeadline?.less_than_equal)
-  assert.deepEqual(calls[0].data, { recruitmentStatus: 'recruitmentClosed' })
-  assert.deepEqual(result.output, { closed: 2 })
+  assert.equal(updateCalls.length, 1)
+  const where = updateCalls[0].where as { and: { recruitmentDeadline?: { less_than_equal: string } }[] }
+  assert.ok(where.and.find((c) => c.recruitmentDeadline?.less_than_equal), 'condition stays on the write itself')
+  assert.deepEqual(updateCalls[0].data, { recruitmentStatus: 'recruitmentClosed' })
+  assert.equal(creates.length, 2, 'one audit record per closed case')
+  assert.equal((creates[0].data as Record<string, unknown>).action, 'update')
+  assert.equal(result.output.closed, 2)
   assert.equal(closeExpiredRecruitmentTask.retries, 2, 'failed runs must retry')
   assert.ok(closeExpiredRecruitmentTask.schedule?.length, 'task must be cron-scheduled')
 })

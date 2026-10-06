@@ -36,11 +36,31 @@ const toInstant = (value: string | Date | null | undefined): number | undefined 
   return Number.isFinite(time) ? time : undefined
 }
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
+const NAIVE_DATETIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/
+
+/**
+ * 모집 기한 값을 instant로 환산한다.
+ * 날짜 전용은 종료일 다음 날 00:00 KST, 오프셋 없는 시각은 KST로 해석한다.
+ */
+function deadlineInstant(value: string | Date | null | undefined): number | undefined {
+  if (!value) return undefined
+  if (value instanceof Date) return toInstant(value)
+  const text = value.trim()
+  if (DATE_ONLY.test(text)) return kstDateToExclusiveDeadline(text)?.getTime()
+  const naive = NAIVE_DATETIME.exec(text)
+  if (naive) {
+    const [year, month, day, hour, minute, second] = naive.slice(1).map((part) => Number(part ?? 0))
+    return Date.UTC(year, month - 1, day, hour, minute, second ?? 0) - KST_OFFSET_MS
+  }
+  return toInstant(text)
+}
+
 /** deadline이 지난 모집중만 모집마감으로 보정한다. 다른 상태는 그대로. */
 export function effectiveRecruitmentStatus(law: RecruitmentDoc, now: Date): RecruitmentStatus {
   const status = (law.recruitmentStatus ?? 'recruiting') as RecruitmentStatus
   if (status !== 'recruiting') return status
-  const deadline = toInstant(law.recruitmentDeadline)
+  const deadline = deadlineInstant(law.recruitmentDeadline)
   if (deadline !== undefined && now.getTime() >= deadline) return 'recruitmentClosed'
   return 'recruiting'
 }
@@ -56,7 +76,8 @@ const publishInstant = (law: RecruitmentDoc): number => toInstant(law.publishedA
 
 /** 공개 목록: 모집중 → 진행중 → 모집마감 → 종결, 그룹 내 최신 발행순, 동률 slug 오름차. */
 export function comparePublicLawsuits(a: RecruitmentDoc, b: RecruitmentDoc, now: Date): number {
-  const rankDiff = PUBLIC_STATUS_RANK[effectiveRecruitmentStatus(a, now)] - PUBLIC_STATUS_RANK[effectiveRecruitmentStatus(b, now)]
+  const rank = (law: RecruitmentDoc) => PUBLIC_STATUS_RANK[effectiveRecruitmentStatus(law, now)] ?? PUBLIC_STATUS_RANK.concluded
+  const rankDiff = rank(a) - rank(b)
   if (rankDiff !== 0) return rankDiff
   const publishDiff = publishInstant(b) - publishInstant(a)
   if (publishDiff !== 0) return publishDiff
@@ -67,6 +88,7 @@ const ALLOWED_APPLICATION_PROTOCOLS = new Set(['http:', 'https:'])
 
 export function isCtaCandidate(law: RecruitmentDoc, now: Date): boolean {
   if (law.publicationStatus !== 'published' || law.deletedAt) return false
+  if (law.recruitmentDeadline != null && deadlineInstant(law.recruitmentDeadline) === undefined) return false
   if (!law.showCTA || effectiveRecruitmentStatus(law, now) !== 'recruiting') return false
   if (typeof law.applicationUrl !== 'string') return false
   try {
