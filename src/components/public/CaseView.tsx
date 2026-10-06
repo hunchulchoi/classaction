@@ -1,0 +1,106 @@
+import { isCtaCandidate } from '../../recruitment/status'
+import { CATEGORY_LABELS, STATUS_LABELS, formatPeriod, type PublicLawsuitDoc } from '../../lawsuits/public'
+import type { PresetBlockContext } from '../blocks/PresetBlockRenderer'
+import { CardImage } from './CardImage'
+import { Stepper } from './Stepper'
+import { RichContent } from '../RichContent'
+import type { NoticeContextItem } from '../blocks/PresetBlockRenderer'
+
+export interface CaseViewDoc extends PublicLawsuitDoc {
+  applicationUrl?: string
+  showCTA?: boolean
+  contentBlocks?: unknown
+}
+
+/**
+ * 공개 상세·미리보기가 공유하는 사건 템플릿 (CMS-103).
+ * preview 플래그는 미리보기 전용 배지만 바꾸고 본문 구조는 동일하게 유지한다.
+ */
+export function CaseView({
+  doc,
+  faqItems,
+  noticeItems,
+  now,
+  preview = false,
+}: {
+  doc: CaseViewDoc
+  faqItems?: { question: string; answer: unknown }[]
+  noticeItems?: NoticeContextItem[]
+  now: Date
+  preview?: boolean
+}) {
+  const period = formatPeriod(doc)
+  const status = doc.recruitmentStatus ?? 'recruiting'
+  const image = typeof doc.featuredImage === 'object' && doc.featuredImage !== null ? doc.featuredImage : undefined
+  const showApply = !preview && isCtaCandidate(doc, now) && doc.showCTA !== false && typeof doc.applicationUrl === 'string' && doc.applicationUrl !== ''
+  const context: PresetBlockContext = { faqItems, noticeItems }
+  const statusClass = status === 'inProgress' ? 'progress' : status === 'recruitmentClosed' ? 'closed' : status
+
+  return (
+    <>
+      {preview ? <p className="preview-banner">미리보기 — 저장되지 않은 변경이 반영되지 않았을 수 있습니다</p> : null}
+      <section className="case-hero" aria-labelledby="case-title">
+        <CardImage url={image?.url} alt={image?.alt} />
+        <div className="case-hero-body">
+          <div className="card-badges">
+            <span className="category-badge">{CATEGORY_LABELS[doc.category ?? ''] ?? '기타'}</span>
+            <span className={`status-badge status-badge--${statusClass}`}>{STATUS_LABELS[status] ?? status}</span>
+          </div>
+          <h1 id="case-title">{doc.title}</h1>
+          {doc.summary ? <p className="case-summary">{doc.summary}</p> : null}
+          {period ? <p className="card-period">모집 기간 {period}</p> : null}
+          <Stepper stage={doc.stage} />
+          {showApply ? (
+            <a className="cta-apply" href={doc.applicationUrl} target="_blank" rel="noopener noreferrer">
+              소송 참여 신청
+            </a>
+          ) : null}
+        </div>
+      </section>
+
+      <nav className="case-tabs" aria-label="사건 정보 섹션">
+        <a href="#info">안내</a>
+        <a href="#notices">공지</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <section id="info" className="case-section">
+        <RichContent doc={doc.contentBlocks} context={context} />
+      </section>
+
+      <section id="notices" className="case-section" aria-labelledby="notices-title">
+        <h2 id="notices-title">사건 공지</h2>
+        {noticeItems && noticeItems.length > 0 ? (
+          <ul className="pb-notice-list">
+            {noticeItems.map((item) => (
+              <li key={item.slug}>
+                <a href={preview ? '#' : `/notices/${item.slug}`}>
+                  {item.isNew ? <span className="pb-badge pb-badge--new">N</span> : null}
+                  {item.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="pb-empty">등록된 공지가 없습니다.</p>
+        )}
+      </section>
+
+      <section id="faq" className="case-section" aria-labelledby="faq-title">
+        <h2 id="faq-title">자주 묻는 질문</h2>
+        {faqItems && faqItems.length > 0 ? (
+          faqItems.map((item, i) => (
+            <details key={i} className="pb-faq-item">
+              <summary>{item.question}</summary>
+              <div className="pb-faq-answer">
+                <RichContent doc={item.answer} />
+              </div>
+            </details>
+          ))
+        ) : (
+          <p className="pb-empty">등록된 질문이 없습니다.</p>
+        )}
+      </section>
+    </>
+  )
+}

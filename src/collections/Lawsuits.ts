@@ -14,6 +14,13 @@ export const Lawsuits: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['title', 'category', 'recruitmentStatus', 'publicationStatus', 'updatedAt'],
     listSearchableFields: ['title', 'slug', 'summary'],
+    livePreview: {
+      url: ({ data }) => (data?.id ? `/preview/lawsuit/${data.id}` : ''),
+      breakpoints: [
+        { label: '모바일', name: 'mobile', width: 375, height: 667 },
+        { label: '데스크톱', name: 'desktop', width: 1440, height: 900 },
+      ],
+    },
   },
   versions: {
     drafts: { autosave: { interval: 1000 }, validate: false },
