@@ -38,8 +38,8 @@ test('validateRestore blocks restore when a media relation is broken', async () 
   const base = { originalDoc: { deletedAt: '2026-01-01T00:00:00Z' }, req: { payload } }
   await assert.rejects(
     validateRestore(hookArgs({ data: { deletedAt: null, featuredImage: 99 }, ...base })),
-    (err: Error & { status?: number; name?: string }) => {
-      assert.match(err.message, /복원 불가/)
+    (err: Error & { status?: number; data?: { errors?: { message: string }[] } }) => {
+      assert.match(err.data?.errors?.[0]?.message ?? '', /복원 불가/)
       assert.equal(err.status, 400, 'restore conflicts surface as a validation error, not a 500')
       return true
     },
