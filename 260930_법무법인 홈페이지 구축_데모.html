@@ -1,0 +1,1716 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>집단소송포털 개편 데모</title>
+<style>
+  :root{
+    --navy:#16232E; --blue:#1D8FC4; --blue-bright:#45B2EC; --blue-light:#EAF6FC;
+    --text:#1C2733; --muted:#6B7280; --faint:#98A2AC;
+    --bg:#F6F8F9; --line:#E4E8EB; --line-soft:#EFF2F4;
+    --green-bg:#E7F5EC; --green:#1E8A4C;
+    --orange-bg:#FFF1E0; --orange:#C97A15;
+    --gray-bg:#EEF0F3; --gray:#7B8494;
+    --red:#D1483F;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);font-family:'Noto Sans KR',system-ui,-apple-system,'Malgun Gothic',sans-serif;color:var(--text);}
+  a{color:var(--blue);text-decoration:none;}
+  button{font-family:inherit;cursor:pointer;}
+  input,select,textarea{font-family:inherit;}
+  ::placeholder{color:var(--faint);}
+
+  #app{width:100%;min-height:100vh;display:flex;flex-direction:column;}
+
+  /* ---------- header ---------- */
+  .top-bar{
+    width:100%;background:var(--navy);color:#AEC3D2;font-size:12px;
+    padding:8px 48px;text-align:right;letter-spacing:0.2px;
+  }
+  .brand-row{width:100%;background:#fff;padding:18px 48px 14px;display:flex;align-items:center;gap:12px;}
+  .brand-mark{width:46px;height:34px;border-radius:8px;background:linear-gradient(135deg, var(--blue-bright), var(--blue));display:flex;
+    align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:13px;letter-spacing:-0.5px;flex-shrink:0;}
+  .brand-text{color:var(--navy);font-weight:800;font-size:19px;letter-spacing:-0.3px;white-space:nowrap;}
+  .brand-sub{color:var(--faint);font-weight:400;font-size:13px;margin-left:6px;}
+  .menu-row{width:100%;background:#fff;border-bottom:1px solid var(--line);padding:0 48px;display:flex;align-items:center;justify-content:space-between;}
+  .menu-list{display:flex;gap:2px;}
+  .menu-link{border:none;background:transparent;padding:14px 16px;font-size:14.5px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent;text-decoration:none;display:inline-block;}
+  .menu-link.active{color:var(--blue);border-bottom-color:var(--blue);}
+  .menu-admin-link{border:none;background:transparent;padding:14px 16px;font-size:12.5px;font-weight:600;color:var(--faint);}
+  .menu-admin-link.active{color:var(--blue);font-weight:700;}
+
+  /* ---------- layout ---------- */
+  .main-content{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:40px 48px 80px;}
+  .page-title{font-size:26px;font-weight:900;letter-spacing:-0.5px;color:var(--navy);}
+  .page-sub{font-size:14px;color:var(--muted);margin-top:6px;}
+
+  /* ---------- filter / tab pills ---------- */
+  .tab-group{display:flex;gap:4px;background:#EAEEF1;border-radius:10px;padding:4px;margin-bottom:20px;width:fit-content;}
+  .tab-btn{border:none;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:700;color:var(--muted);background:transparent;}
+  .tab-btn.active{background:#fff;color:var(--blue);box-shadow:0 1px 2px rgba(0,0,0,0.06);}
+
+  /* ---------- filter row ---------- */
+  .filter-row{display:flex;gap:8px;margin:0 0 24px;flex-wrap:wrap;}
+  .pill-btn{border:none;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:700;color:var(--muted);background:transparent;}
+  .pill-btn.active{background:var(--navy);color:#fff;}
+
+  /* ---------- notice board dropdown filter ---------- */
+  .notice-filter-wrap{position:relative;display:inline-block;}
+  .notice-filter-box{display:flex;align-items:center;gap:14px;justify-content:space-between;min-width:220px;padding:11px 14px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13.5px;font-weight:700;color:var(--navy);}
+  .notice-filter-box .chevron{color:var(--faint);font-size:11px;transition:transform .15s ease;}
+  .notice-filter-box.open .chevron{transform:rotate(180deg);}
+  .notice-filter-panel{position:absolute;top:calc(100% + 6px);left:0;min-width:220px;max-height:280px;overflow-y:auto;
+    background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,0.14);z-index:20;}
+  .notice-filter-option{display:block;width:100%;text-align:left;padding:11px 14px;border:none;background:#fff;font-size:13.5px;font-weight:600;color:var(--text);}
+  .notice-filter-option:hover{background:#F5F7FA;}
+  .notice-filter-option.active{color:var(--blue);font-weight:800;}
+
+  /* ---------- badges ---------- */
+  .badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;}
+  .badge-cat{color:var(--blue);background:var(--blue-light);}
+  .badge-status{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:6px;height:6px;border-radius:50%;display:inline-block;}
+
+  /* ---------- card grid ---------- */
+  .card-grid{display:grid;grid-template-columns:repeat(3, minmax(0,1fr));gap:20px;}
+  .lawsuit-card{
+    display:block;background:#fff;border:1px solid #ECEEF1;border-radius:16px;padding:22px;
+    box-shadow:0 1px 2px rgba(15,23,42,0.04), 0 10px 24px -14px rgba(15,23,42,0.28);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .lawsuit-card:hover{transform:translateY(-3px);box-shadow:0 4px 10px rgba(15,23,42,0.06), 0 18px 32px -14px rgba(15,23,42,0.34);}
+  .card-click-area{cursor:pointer;}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;gap:8px;}
+  .related-image{width:100%;height:130px;border-radius:12px;overflow:hidden;margin-bottom:14px;background:linear-gradient(135deg, var(--blue-light), #F3F7FA);}
+  .related-image-img{width:100%;height:100%;object-fit:cover;display:block;}
+  .related-image-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#AFC7D6;}
+  .related-image-placeholder span{font-size:11.5px;font-weight:600;color:var(--faint);}
+  .related-image-lg{height:200px;margin-bottom:16px;}
+  .case-number-tag{color:var(--blue);font-weight:800;}
+
+  /* ---------- notice add modal ---------- */
+  .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,0.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;}
+  .modal-card{background:#fff;border-radius:16px;padding:28px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.25);}
+  .modal-title{font-size:15.5px;font-weight:800;color:var(--navy);margin-bottom:18px;line-height:1.4;}
+  .card-title{font-size:17px;font-weight:700;line-height:1.4;color:var(--navy);min-height:48px;}
+  .card-summary{font-size:13px;color:var(--muted);line-height:1.6;margin-top:10px;min-height:42px;}
+  .card-foot-period{font-size:12px;color:var(--faint);margin-top:16px;}
+  .card-tab-row{display:flex;gap:6px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line-soft);}
+  .card-tab-btn{flex:1;border:1px solid var(--line);background:#fff;color:var(--muted);padding:8px 4px;border-radius:7px;font-size:11.5px;font-weight:700;text-align:center;}
+  .card-tab-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-light);}
+
+  /* ---------- stage tracker ---------- */
+  .stage-tracker{position:relative;margin-top:12px;padding-top:5px;}
+  .stage-track-line{position:absolute;top:9px;left:10%;right:10%;height:2px;background:var(--line);}
+  .stage-track-line-fill{position:absolute;top:9px;left:10%;height:2px;background:var(--blue);}
+  .stage-dots{display:flex;position:relative;}
+  .stage-dot{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;}
+  .stage-dot-circle{width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid var(--line);box-sizing:border-box;}
+  .stage-dot.done .stage-dot-circle{background:var(--blue);border-color:var(--blue);}
+  .stage-dot.current .stage-dot-circle{background:#fff;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-light);}
+  .stage-dot-label{font-size:9.5px;color:var(--faint);margin-top:6px;line-height:1.25;max-width:56px;}
+  .stage-dot.done .stage-dot-label{color:var(--muted);}
+  .stage-dot.current .stage-dot-label{color:var(--blue);font-weight:800;}
+  .stage-tracker-lg{margin-top:20px;padding-top:6px;}
+  .stage-tracker-lg .stage-track-line,.stage-tracker-lg .stage-track-line-fill{top:11px;}
+  .stage-tracker-lg .stage-dot-circle{width:12px;height:12px;}
+  .stage-tracker-lg .stage-dot-label{font-size:12px;max-width:80px;margin-top:8px;}
+
+  /* ---------- detail square tab buttons ---------- */
+  .detail-tab-row{display:flex;gap:10px;margin-bottom:20px;}
+  .detail-tab-btn{flex:1;border:1px solid var(--line);background:#fff;color:var(--muted);padding:14px 10px;border-radius:8px;font-size:14px;font-weight:700;text-align:center;}
+  .detail-tab-btn.active{border-color:var(--blue);background:var(--blue-light);color:var(--blue);}
+  .empty-state{text-align:center;padding:60px 0;color:var(--faint);font-size:14px;}
+
+  /* ---------- featured hero (현재 모집중인 사건) ---------- */
+  .featured-hero{display:flex;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:32px;
+    box-shadow:0 1px 2px rgba(15,23,42,0.04), 0 14px 30px -18px rgba(15,23,42,0.35);}
+  .featured-hero-media{width:38%;flex-shrink:0;background:linear-gradient(135deg, var(--blue-light), #eef3f6);}
+  .featured-hero-media-img{width:100%;height:100%;object-fit:cover;display:block;}
+  .featured-hero-media-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#AFC7D6;min-height:220px;}
+  .featured-hero-media-placeholder span{font-size:12px;font-weight:600;color:var(--faint);}
+  .featured-hero-body{flex:1;padding:28px 32px;display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0;}
+  .featured-eyebrow{font-size:12.5px;font-weight:800;color:var(--blue);}
+  .featured-title{font-size:22px;font-weight:900;color:var(--navy);line-height:1.4;}
+  .featured-desc{font-size:13.5px;color:var(--muted);line-height:1.6;}
+  .featured-cta-row{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;}
+  .featured-pager{display:flex;gap:6px;margin-top:12px;}
+  .featured-pager-dot{width:7px;height:7px;border-radius:50%;background:var(--line);border:none;padding:0;}
+  .featured-pager-dot.active{background:var(--blue);width:18px;border-radius:4px;}
+
+  /* ---------- notice board (전체 공지사항) ---------- */
+  .notice-board-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 22px;border-bottom:1px solid var(--line-soft);cursor:pointer;}
+  .notice-board-row:hover{background:#FAFBFC;}
+  .notice-board-main{display:flex;flex-direction:column;gap:5px;}
+  .notice-board-main .badge{align-self:flex-start;}
+  .notice-board-title{font-size:14px;font-weight:700;color:var(--navy);}
+  .notice-board-source{font-size:12px;color:var(--faint);}
+  .notice-board-date{font-size:12.5px;color:var(--faint);flex-shrink:0;white-space:nowrap;}
+
+  /* ---------- detail ---------- */
+  .back-btn{border:none;background:none;color:var(--muted);font-size:13px;font-weight:600;padding:0 0 18px;}
+  .detail-hero,.detail-panel,.admin-form-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:36px;}
+  .detail-hero{margin-bottom:24px;}
+  .detail-hero-top{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;}
+  .detail-title{font-size:22px;font-weight:900;letter-spacing:-0.4px;line-height:1.5;}
+  .detail-period{font-size:13px;color:var(--faint);margin-top:10px;}
+  .detail-panel{min-height:260px;}
+  .info-text{font-size:14.5px;line-height:2;color:#374151;white-space:pre-line;}
+  .notice-row{display:flex;justify-content:space-between;align-items:center;padding:16px 4px;border-bottom:1px solid var(--line-soft);}
+  .new-badge{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:var(--red);color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;line-height:1;}
+  .new-badge-inline{width:16px;height:16px;border-radius:50%;background:var(--red);color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0;}
+  .notice-title{font-size:14px;font-weight:600;color:var(--text);}
+  .notice-date{font-size:13px;color:var(--faint);}
+  .faq-item{border-bottom:1px solid var(--line-soft);}
+  .faq-q{width:100%;text-align:left;background:none;border:none;padding:16px 4px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;color:var(--text);}
+  .faq-icon{color:var(--faint);font-weight:400;}
+  .faq-a{padding:0 4px 18px;font-size:13.5px;line-height:1.9;color:var(--muted);white-space:pre-line;}
+
+  /* ---------- admin ---------- */
+  .admin-table{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;}
+  .admin-row-grid{display:grid;grid-template-columns:2fr 0.85fr 1.05fr 0.8fr 0.95fr 1.05fr;gap:10px;}
+  .admin-head{padding:14px 22px;background:#FAFAFB;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--faint);}
+  .admin-row{align-items:center;padding:16px 22px;border-bottom:1px solid var(--line-soft);}
+  .admin-title-cell{font-size:13.5px;font-weight:600;color:var(--text);}
+  .admin-muted-cell{font-size:12.5px;color:var(--muted);}
+  .admin-actions{display:flex;gap:10px;justify-content:flex-end;}
+  .link-btn{border:none;background:none;font-size:12.5px;font-weight:700;}
+  .link-btn.view{color:var(--blue);}
+  .link-btn.remove{color:var(--red);}
+
+  .status-select-wrap{position:relative;}
+  .status-select-dot{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:7px;height:7px;border-radius:50%;pointer-events:none;}
+  .status-select{width:100%;padding:7px 10px 7px 26px;border-radius:8px;border:1px solid #D8DCE3;background:#fff;color:var(--navy);font-size:12.5px;font-weight:700;appearance:auto;}
+  .stage-plain-select{padding-left:10px;font-weight:600;color:var(--muted);}
+
+  .form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+  .form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+  .field-label{font-size:12.5px;font-weight:700;color:#374151;display:block;margin-bottom:6px;}
+  .field-input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;}
+
+  .editor-wrap{border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  .editor-toolbar{display:flex;gap:4px;padding:8px;background:#FAFAFB;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center;}
+  .tb-sep{width:1px;height:22px;background:var(--line);margin:0 4px;}
+  .tb-btn{border:1px solid var(--line);background:#fff;color:#374151;width:30px;height:30px;border-radius:6px;font-size:13px;}
+  .tb-btn.active{border-color:var(--blue);background:var(--blue-light);color:var(--blue);}
+  .tb-btn-wide{border:1px solid var(--line);background:#fff;color:#374151;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;}
+  .tb-btn-wide.active{border-color:var(--blue);background:var(--blue-light);color:var(--blue);}
+  .tb-color{width:22px;height:22px;border-radius:50%;padding:0;box-shadow:0 0 0 1px var(--line);}
+  .editor-text{width:100%;border:none;padding:14px;min-height:160px;resize:vertical;line-height:1.7;outline:none;white-space:pre-line;}
+  .editor-hint{font-size:11.5px;color:var(--faint);margin-top:6px;}
+  .form-error{font-size:12.5px;color:var(--red);margin-bottom:14px;}
+  .btn-primary{background:var(--blue);color:#fff;border:none;padding:12px 22px;border-radius:9px;font-size:14px;font-weight:700;}
+  .btn-secondary{background:#fff;color:var(--muted);border:1px solid var(--line);padding:12px 22px;border-radius:9px;font-size:14px;font-weight:700;}
+
+  .site-footer{width:100%;padding:20px 48px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;text-align:center;}
+
+  /* ---------- 관리자: 토글/뱃지/체크박스 ---------- */
+  .actor-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#F5F7FA;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-top:18px;}
+  .actor-label{font-size:12.5px;font-weight:800;color:var(--navy);white-space:nowrap;}
+  .actor-bar .status-select{background:#fff;}
+  .actor-hint{font-size:11.5px;color:var(--faint);line-height:1.5;}
+  .admin-tab-groups{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 20px;}
+  .admin-group-btn{border:1px solid var(--line);background:#fff;color:var(--muted);padding:10px 16px;border-radius:9px;font-size:13px;font-weight:700;}
+  .admin-group-btn.active{border-color:var(--blue);background:var(--blue-light);color:var(--blue);}
+  .pub-badge{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;}
+  .pub-badge.on{background:var(--green-bg);color:var(--green);}
+  .pub-badge.off{background:var(--gray-bg);color:var(--gray);}
+  .field-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+  .switch{position:relative;display:inline-block;width:40px;height:22px;flex-shrink:0;}
+  .switch input{opacity:0;width:0;height:0;}
+  .switch-track{position:absolute;cursor:pointer;inset:0;background:#D8DCE3;border-radius:999px;transition:.15s;}
+  .switch-track::before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,0.2);}
+  .switch input:checked + .switch-track{background:var(--blue);}
+  .switch input:checked + .switch-track::before{transform:translateX(18px);}
+  .checkbox-row{display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;font-weight:600;}
+  .checkbox-row input{width:15px;height:15px;}
+  .admin-note{font-size:12px;color:var(--faint);line-height:1.7;background:#FAFBFC;border:1px dashed var(--line);border-radius:10px;padding:14px 16px;margin-bottom:18px;}
+  .image-input-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .image-input-row .field-input{flex:1;min-width:180px;}
+  .file-pick-btn{border:1px dashed var(--line);background:#FAFBFC;color:var(--muted);padding:9px 14px;border-radius:8px;font-size:12.5px;font-weight:700;flex-shrink:0;position:relative;overflow:hidden;}
+  .file-pick-btn input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;}
+  .image-preview-row{margin-top:10px;display:flex;align-items:center;gap:10px;}
+  .image-clear-btn{border:none;background:none;color:var(--red);font-size:12px;font-weight:700;}
+  .admin-empty-list-row{padding:24px;text-align:center;color:var(--faint);font-size:13px;}
+  .item-thumb{width:56px;height:40px;border-radius:6px;object-fit:cover;flex-shrink:0;background:var(--blue-light);}
+  .item-thumb-ph{width:56px;height:40px;border-radius:6px;flex-shrink:0;background:var(--blue-light);display:flex;align-items:center;justify-content:center;color:#AFC7D6;font-size:9px;font-weight:700;}
+  .cta-preview-card{display:flex;align-items:center;gap:14px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:#FAFBFC;margin-top:14px;}
+  .cta-preview-card .btn-primary{white-space:nowrap;}
+
+  /* ---------- 팝업 ---------- */
+  .popup-overlay{position:fixed;inset:0;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;z-index:80;padding:20px;}
+  .popup-card{background:#fff;border-radius:16px;width:100%;max-width:460px;max-height:88vh;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 24px 70px rgba(0,0,0,0.3);}
+  .popup-topbar{position:sticky;top:0;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:16px 20px;z-index:2;}
+  .popup-topbar-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px;}
+  .popup-topbar-brand .brand-mark{width:32px;height:26px;font-size:10px;}
+  .popup-close-x{border:none;background:rgba(255,255,255,0.12);color:#fff;width:28px;height:28px;border-radius:50%;font-size:14px;line-height:1;flex-shrink:0;}
+  .popup-body{padding:26px 24px 8px;}
+  .popup-tag{display:inline-block;font-size:12px;font-weight:800;color:var(--blue);background:var(--blue-light);padding:5px 12px;border-radius:999px;margin-bottom:14px;}
+  .popup-title{font-size:20px;font-weight:900;line-height:1.4;color:var(--navy);white-space:pre-line;margin-bottom:22px;}
+  .popup-hero-img{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:20px;display:block;}
+  .popup-section{margin-bottom:22px;}
+  .popup-section-head{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:800;color:var(--navy);margin-bottom:8px;}
+  .popup-section-num{color:var(--blue);font-weight:900;}
+  .popup-section-text{font-size:13.5px;line-height:1.75;color:#374151;white-space:pre-line;}
+  .popup-scroll-hint{position:sticky;bottom:0;z-index:3;background:#fff;margin:14px -24px 0;padding:9px 24px;text-align:center;font-size:12px;font-weight:700;color:var(--blue);border-top:1px solid var(--line-soft);}
+  .popup-footer{position:sticky;bottom:0;background:#fff;padding:14px 24px 18px;border-top:1px solid var(--line-soft);display:flex;gap:10px;}
+  .popup-footer .btn-secondary{flex:0 0 auto;padding:14px 16px;}
+  .popup-footer .btn-primary{flex:1;padding:14px 16px;text-align:center;}
+  .popup-hide-today{display:block;text-align:center;font-size:12.5px;color:var(--muted);padding:2px 0 18px;border:none;background:none;width:100%;text-decoration:underline;}
+
+  /* ---------- 우측 플로팅 배너 ---------- */
+  .floating-banner{position:fixed;top:120px;right:0;z-index:40;display:flex;align-items:flex-start;}
+  .floating-banner-toggle{border:none;background:var(--navy);color:#fff;width:26px;height:64px;border-radius:8px 0 0 8px;font-size:13px;box-shadow:-2px 2px 10px rgba(0,0,0,0.15);}
+  .floating-banner-panel{width:180px;background:#fff;border:1px solid var(--line);border-left:none;border-radius:0 0 0 12px;box-shadow:-4px 6px 20px rgba(15,23,42,0.15);overflow:hidden;}
+  .floating-banner-item{display:block;padding:12px;border-bottom:1px solid var(--line-soft);text-align:left;background:#fff;width:100%;border-left:none;border-right:none;border-top:none;}
+  .floating-banner-item:last-child{border-bottom:none;}
+  .floating-banner-item-img{width:100%;height:70px;border-radius:8px;object-fit:cover;background:var(--blue-light);margin-bottom:8px;}
+  .floating-banner-item-img-ph{width:100%;height:70px;border-radius:8px;background:var(--blue-light);margin-bottom:8px;display:flex;align-items:center;justify-content:center;color:#AFC7D6;}
+  .floating-banner-item-text{font-size:11.5px;font-weight:700;color:var(--navy);line-height:1.4;}
+
+  /* ---------- 하단 고정 CTA (모바일) ---------- */
+  .sticky-cta{position:fixed;left:0;right:0;bottom:0;z-index:45;background:#fff;border-top:1px solid var(--line);padding:12px 16px;
+    box-shadow:0 -6px 20px rgba(15,23,42,0.08);display:none;align-items:center;gap:12px;}
+  .sticky-cta-text{flex:1;min-width:0;}
+  .sticky-cta-eyebrow{font-size:10.5px;font-weight:800;color:var(--blue);}
+  .sticky-cta-title{font-size:12.5px;font-weight:700;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sticky-cta .btn-primary{flex-shrink:0;padding:12px 18px;font-size:13px;}
+
+  @media (max-width:680px){
+    .sticky-cta{display:flex;}
+    .main-content{padding-bottom:96px;}
+    .floating-banner{top:auto;bottom:104px;}
+    .floating-banner-panel{width:140px;}
+    .popup-title{font-size:17px;}
+    .top-bar{padding:6px 20px;font-size:10.5px;}
+    .brand-row{padding:14px 20px 10px;}
+    .brand-text{font-size:16px;}
+    .menu-row{padding:0 20px;overflow-x:auto;}
+    .menu-list{flex-shrink:0;}
+    .menu-link{padding:12px 10px;font-size:13px;white-space:nowrap;}
+    .menu-admin-link{padding:12px 10px;white-space:nowrap;}
+    .featured-hero{flex-direction:column;}
+    .featured-hero-media{width:100%;height:160px;}
+    .main-content{padding:24px 18px 56px;}
+    .page-title{font-size:21px;}
+    .card-grid{grid-template-columns:1fr;}
+    .detail-hero,.detail-panel,.admin-form-card{padding:22px;}
+    .form-grid-2,.form-grid-3{grid-template-columns:1fr;}
+    .admin-row-grid{grid-template-columns:1fr;gap:6px;padding:16px;}
+    .admin-actions{justify-content:flex-start;margin-top:4px;}
+    .detail-tab-btn{font-size:12.5px;padding:12px 6px;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============== 상태 ============== */
+  var state = {
+    screen: 'list',           // 'list' | 'detail' | 'admin'
+    selectedId: null,
+    detailTab: 'info',        // 'info' | 'notice' | 'faq'
+    faqOpenIndex: null,
+    adminTab: 'list',         // 'list' | 'form'
+    featuredIndex: 0,
+    listFilter: '전체',
+    noticeBoardFilter: '전체',
+    noticeBoardDropdownOpen: false,
+    detailNoticeFilter: '전체',
+    detailNoticeDropdownOpen: false,
+    lawsuits: [
+      {
+        id: 'ls1', category: '증권관련집단소송', status: '진행중', stage: 0,
+        title: 'OO기업 회계분식 관련 유통시장 투자자 손해배상 청구소송',
+        summary: '허위 재무제표 공시로 인한 주가 하락 피해 투자자를 대리하여 손해배상을 청구하는 사건입니다.',
+        startDate: '2026.08.01', endDate: '2026.11.30',
+        description: '본 사건은 OO기업이 작성·공시한 재무제표에 중대한 허위 기재가 있었던 사실이 금융감독원 조사 결과 확인되면서, 해당 공시를 신뢰하고 주식을 취득한 투자자들이 주가 하락으로 입은 손해를 배상받기 위해 제기하는 소송입니다.\n\n담당 법무법인은 피해 투자자를 모집하여 소송참가인단을 구성하고, 관련 자료를 취합하여 순차적으로 소를 제기할 예정입니다.\n\n참여를 원하시는 투자자께서는 매매내역 등 관련 자료를 준비하여 접수기간 내 온라인으로 신청해 주시기 바랍니다.',
+        notices: [
+          { title: '소장 제출 안내 (1차 접수분)', date: '2026.09.10', isNew: true, caseNumber: '2026가합1234' },
+          { title: '참여 신청 서류 안내', date: '2026.08.20' },
+          { title: '소송 참여자 모집 개시 공고', date: '2026.08.01' }
+        ],
+        caseNumbers: ['2026가합1234'],
+        faqs: [
+          { q: '참여 자격이 어떻게 되나요?', a: '허위 공시 기간 중 해당 주식을 취득하여 손실을 본 투자자라면 참여하실 수 있습니다.' },
+          { q: '변호사 비용은 어떻게 되나요?', a: '착수금 없이 성공보수 방식으로 진행되며, 상세 조건은 신청 시 안내드립니다.' },
+          { q: '접수는 어떻게 하나요?', a: '홈페이지 내 온라인 접수 메뉴를 통해 매매내역과 신분 확인 자료를 첨부하여 신청하실 수 있습니다.' }
+        ]
+      },
+      {
+        id: 'ls2', category: '주주대표소송', status: '진행중', stage: 0,
+        title: 'OO전자 이사회 배임행위 관련 주주대표소송',
+        summary: '경영진의 부당 지원행위로 발생한 회사 손해를 회복하기 위한 주주대표소송입니다.',
+        startDate: '2026.07.15', endDate: '2026.12.15',
+        description: 'OO전자의 전·현직 이사들이 계열사에 대한 부당한 지원행위로 회사에 손해를 끼쳤다는 의혹과 관련하여, 소수주주들이 회사를 대신하여 이사들의 책임을 묻는 대표소송입니다.\n\n상법상 일정 지분율 이상을 보유한 주주가 참여할 수 있으며, 법무법인은 소 제기 전 회사에 대한 제소청구 절차를 거쳐 소송을 진행합니다.',
+        notices: [
+          { title: '제소청구서 발송 완료 안내', date: '2026.08.05' },
+          { title: '주주 참여 접수 개시', date: '2026.07.15' }
+        ],
+        caseNumbers: [],
+        faqs: [
+          { q: '몇 주 이상 보유해야 참여할 수 있나요?', a: '발행주식총수의 일정 비율 이상 보유 주주가 참여 가능하며, 공동 참여로 요건 충족도 가능합니다.' },
+          { q: '소송 결과는 주주 개인에게 귀속되나요?', a: '대표소송의 성격상 승소 시 배상금은 회사에 귀속되며, 참여 주주에게는 별도 정산 기준을 안내드립니다.' }
+        ]
+      },
+      {
+        id: 'ls3', category: '불완전판매', status: '모집마감', stage: 2,
+        title: 'OO증권 파생결합상품(DLS) 불완전판매 피해 손해배상 청구',
+        summary: '위험성 설명 없이 판매된 파생결합상품 관련 투자손실금 배상을 청구하는 사건입니다.',
+        startDate: '2026.03.01', endDate: '2026.06.30',
+        description: '판매 과정에서 상품의 위험성과 손실 가능성에 대한 충분한 설명 없이 파생결합상품이 판매된 사실이 확인되어, 피해 투자자들을 대리하여 판매사를 상대로 손해배상을 청구하는 사건입니다.\n\n1차 접수는 마감되었으며, 현재 소장 제출 및 재판 절차가 진행 중입니다.',
+        notices: [
+          { title: '1심 변론기일 지정 안내', date: '2026.09.02', isNew: true, caseNumber: '2026가합5567' },
+          { title: '접수 마감 및 소장 제출 안내', date: '2026.07.02', caseNumber: '2026가합5567' }
+        ],
+        caseNumbers: ['2026가합5567'],
+        faqs: [
+          { q: '지금도 참여 신청이 가능한가요?', a: '1차 모집은 마감되었습니다. 추가 모집 여부는 공지사항을 통해 안내드릴 예정입니다.' }
+        ]
+      },
+      {
+        id: 'ls4', category: '증권관련집단소송', status: '종료', stage: 3,
+        title: 'OO바이오 신약 관련 허위공시 사건',
+        summary: '임상 결과 허위공시로 인한 투자자 피해에 대해 확정판결이 선고된 사건입니다.',
+        startDate: '2024.02.01', endDate: '2024.05.31',
+        description: '임상시험 결과를 허위로 공시하여 발생한 투자자 피해에 대한 소송으로, 1심 및 항소심을 거쳐 판결이 확정되었습니다. 배상금 지급 절차는 모두 종료되었습니다.',
+        notices: [
+          { title: '배상금 지급 완료 공지', date: '2025.11.20', caseNumber: '2024가합3321' },
+          { title: '판결 확정 및 배상 절차 안내', date: '2025.09.01', caseNumber: '2024가합3321' }
+        ],
+        caseNumbers: ['2024가합3321'],
+        faqs: [
+          { q: '사건이 종료되었는데 문의는 어디로 하나요?', a: '종료된 사건 관련 문의는 대표 전화 또는 이메일로 접수해 주시면 순차 안내드립니다.' }
+        ]
+      }
+    ],
+    formTitle: '', formCategory: '', formStatus: '진행중', formStage: 0, formImage: '', formStart: '', formEnd: '',
+    formContent: '', formBold: false, formItalic: false, formUnderline: false, formStrike: false,
+    formAlign: 'left', formColor: '#1C2733', formFontSize: '중간', formError: '',
+    noticeFormLawsuitId: null, noticeFormTitle: '', noticeFormCaseNumber: '', noticeFormNewCaseNumber: '', noticeFormError: '',
+
+    /* ---- 팝업 ---- */
+    popups: [
+      {
+        id: 'pop1', published: true, tag: 'OO기업 소송 안내', image: '',
+        title: 'OO기업 회계분식 사건\n피해 보상 관련 안내',
+        body: '## 보상 내용에 대한 판단\nOO기업이 발표한 보상 방안은 유출·피해 범위 및 2차 피해 가능성을 고려할 때 충분한 수준이라고 보기 어렵다는 것이 법무법인 지향의 판단입니다.\n\n현재까지 알려진 보상 내용은 피해의 종류와 범위, 특히 향후 2차 피해 가능성 등을 고려할 때 충분한 수준이라고 보기 어렵다는 것이 법무법인 지향의 판단입니다. 회사 측이 발표한 보상안은 재무적 손실 일부만을 반영하고 있을 뿐, 실제 투자자들이 입은 정신적·기회비용 손해까지는 포함하고 있지 않습니다.\n\n본 소송에 참여하신 분들께서는 향후 소송에 미칠 수 있는 영향을 고려하여, 회사 측이 제공하는 보상의 신청 및 사용에 신중을 기해주시기 바랍니다.\n\n## 보상 신청·사용과 소송의 관계\n보상을 자발적으로 신청하거나 사용하는 경우, 향후 재판 과정에서 이미 일정 부분 보상이 이루어졌다는 취지의 주장이나, 보상 신청 과정에서 이루어진 동의의 효력과 관련한 주장을 제기할 가능성을 배제하기 어렵습니다.\n\n따라서 회사 측으로부터 보상 신청 안내를 받으시더라도, 신청 또는 서명 전에 반드시 담당 법무법인과 상의해 주시기 바랍니다. 이미 신청을 완료하신 경우에도 관련 서류 사본을 보관해 두시면 추후 소송 진행에 참고자료로 활용될 수 있습니다.\n\n## 향후 진행 일정 안내\n1차 소장 접수는 접수기간 종료 후 순차적으로 진행될 예정이며, 추가 참여를 원하시는 분들은 홈페이지 공지사항을 통해 안내되는 일정을 확인해 주시기 바랍니다.\n\n소송 진행 상황 및 각 단계별 유의사항은 개별 사건 페이지의 공지사항 탭을 통해 지속적으로 안내드릴 예정이니 참고 부탁드립니다.\n\n## 문의 안내\n본 안내와 관련하여 궁금하신 점은 대표 전화 또는 홈페이지 하단에 안내된 연락처로 문의해 주시기 바랍니다. 상담은 순차적으로 진행되므로 다소 시간이 소요될 수 있는 점 양해 부탁드립니다.',
+        scrollHint: '아래로 내려 공지 끝까지 읽어주세요',
+        ctaLabel: 'OO기업 소송 신청하러 가기 →', ctaUrl: '',
+        allowHideToday: true,
+        start: '', end: ''
+      }
+    ],
+    popupClosedIds: [], popupHiddenTodayIds: [],
+    popupFormId: null, popupFormPublished: true, popupFormTag: '', popupFormImage: '', popupFormTitle: '', popupFormBody: '',
+    popupFormScrollHint: '아래로 내려 공지 끝까지 읽어주세요', popupFormCtaLabel: '', popupFormCtaUrl: '',
+    popupFormAllowHideToday: true, popupFormStart: '', popupFormEnd: '', popupFormError: '',
+
+    /* ---- 우측 플로팅 배너 ---- */
+    bannerEnabled: true,
+    bannerMaxCount: 3,
+    bannerCollapsed: false,
+    banners: [
+      { id: 'bn1', image: '', text: '집단소송 참여 절차 안내 보기', url: 'https://www.jihyanglaw.com/' },
+      { id: 'bn2', image: '', text: '카카오톡 상담 문의하기', url: '' }
+    ],
+    bannerFormId: null, bannerFormImage: '', bannerFormText: '', bannerFormUrl: '', bannerFormError: '',
+
+    /* ---- 하단 고정 CTA ---- */
+    ctaEnabled: true,
+    ctaOverrideId: null,
+
+    /* ---- 작업자 구분 / 보관함 ---- */
+    staffMembers: ['김민준 변호사', '박서연 변호사', '이도윤 사무장', '최지우 직원'],
+    currentActor: '김민준 변호사',
+    archive: []
+  };
+
+  var STATUS_STYLE = {
+    '진행중': { bg: '#E7F5EC', color: '#1E8A4C' },
+    '모집마감': { bg: '#FFF1E0', color: '#C97A15' },
+    '종료': { bg: '#EEF0F3', color: '#7B8494' }
+  };
+  var STATUS_OPTIONS = ['진행중', '모집마감', '종료'];
+  var STAGES = ['원고 모집', '모집마감', '진행', '판결'];
+  var COLOR_SWATCHES = [
+    { label: '기본', hex: '#1C2733' },
+    { label: '레드', hex: '#D1483F' },
+    { label: '블루', hex: '#1D8FC4' },
+    { label: '그린', hex: '#1E8A4C' }
+  ];
+
+  var app = document.getElementById('app');
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function findLawsuit(id) {
+    for (var i = 0; i < state.lawsuits.length; i++) if (state.lawsuits[i].id === id) return state.lawsuits[i];
+    return null;
+  }
+
+  /* ---- 보관함 ---- */
+  function nowStamp() {
+    var d = new Date();
+    return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0') +
+      ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function archiveItem(type, typeLabel, title, data, reason) {
+    var isAuto = reason.indexOf('자동') !== -1;
+    state.archive = [{
+      id: 'arc' + Date.now() + Math.random().toString(36).slice(2, 7),
+      type: type, typeLabel: typeLabel, title: title, data: data,
+      reason: reason, actor: isAuto ? '시스템(자동)' : state.currentActor, at: nowStamp()
+    }].concat(state.archive);
+  }
+
+  // 노출 종료 일시가 지난 팝업은 목록에서 자동으로 내려가 보관함으로 이동
+  function archiveExpiredPopups() {
+    var kept = [];
+    var moved = false;
+    state.popups.forEach(function (p) {
+      var expired = p.end && !isNaN(new Date(p.end).getTime()) && new Date() > new Date(p.end);
+      if (expired) {
+        archiveItem('popup', '팝업', (p.tag ? '[' + p.tag + '] ' : '') + (p.title || '').split('\n')[0], p, '기간만료(자동)');
+        moved = true;
+      } else {
+        kept.push(p);
+      }
+    });
+    if (moved) state.popups = kept;
+  }
+
+  function hasNewNotice(l) {
+    return l.notices.some(function (n) { return n.isNew; });
+  }
+
+  function caseNumberTagHtml(cn) {
+    return cn ? '<span class="case-number-tag">[' + esc(cn) + ']</span> ' : '';
+  }
+
+  function markNoticesRead(id) {
+    state.lawsuits = state.lawsuits.map(function (l) {
+      if (l.id !== id) return l;
+      return Object.assign({}, l, { notices: l.notices.map(function (n) { return Object.assign({}, n, { isNew: false }); }) });
+    });
+  }
+
+  function todayStamp() {
+    var d = new Date();
+    return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function fmtSchedule(dt) {
+    if (!dt) return '';
+    var d = new Date(dt);
+    if (isNaN(d.getTime())) return dt;
+    return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0') +
+      ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function isWithinSchedule(startStr, endStr) {
+    var now = new Date();
+    if (startStr) { var s = new Date(startStr); if (!isNaN(s.getTime()) && now < s) return false; }
+    if (endStr) { var e = new Date(endStr); if (!isNaN(e.getTime()) && now > e) return false; }
+    return true;
+  }
+
+  function scheduleStatusLabel(p) {
+    var now = new Date();
+    if (p.start && !isNaN(new Date(p.start).getTime()) && now < new Date(p.start)) return '예약됨';
+    if (p.end && !isNaN(new Date(p.end).getTime()) && now > new Date(p.end)) return '기간 종료';
+    return isWithinSchedule(p.start, p.end) ? '노출중' : '기간 외';
+  }
+
+  function parsePopupSections(body) {
+    var lines = String(body || '').split('\n');
+    var sections = [];
+    var current = null;
+    lines.forEach(function (line) {
+      var m = line.match(/^##\s*(.*)$/);
+      if (m) {
+        current = { heading: m[1], lines: [] };
+        sections.push(current);
+      } else if (current) {
+        current.lines.push(line);
+      } else {
+        current = { heading: '', lines: [line] };
+        sections.push(current);
+      }
+    });
+    return sections.map(function (s) {
+      return { heading: s.heading, text: s.lines.join('\n').replace(/^\n+|\n+$/g, '') };
+    });
+  }
+
+  function activePopup() {
+    for (var i = 0; i < state.popups.length; i++) {
+      var p = state.popups[i];
+      if (!p.published) continue;
+      if (state.popupClosedIds.indexOf(p.id) !== -1) continue;
+      if (state.popupHiddenTodayIds.indexOf(p.id + '|' + todayKey()) !== -1) continue;
+      if (!isWithinSchedule(p.start, p.end)) continue;
+      return p;
+    }
+    return null;
+  }
+
+  function ctaTargetLawsuit() {
+    if (!state.ctaEnabled) return null;
+    var recruiting = state.lawsuits.filter(function (l) { return l.status === '진행중'; });
+    if (recruiting.length === 0) return null;
+    if (state.ctaOverrideId) {
+      var override = recruiting.find(function (l) { return l.id === state.ctaOverrideId; });
+      if (override) return override;
+    }
+    var sorted = recruiting.slice().sort(function (a, b) { return a.startDate < b.startDate ? 1 : a.startDate > b.startDate ? -1 : 0; });
+    return sorted[0];
+  }
+
+  /* ============== 화면별 렌더 함수 ============== */
+
+  function statusBadge(status) {
+    var s = STATUS_STYLE[status];
+    return '<span class="badge badge-status" style="background:' + s.bg + ';color:' + s.color + ';">' +
+      '<span class="dot" style="background:' + s.color + ';"></span>' + esc(status) + '</span>';
+  }
+
+  function stageTrackerHtml(stageIndex, size) {
+    var last = STAGES.length - 1;
+    var idx = Math.max(0, Math.min(last, stageIndex || 0));
+    var fillPct = (idx / last) * 80; // track spans 10%~90%, so max fill is 80%
+    var dotsHtml = STAGES.map(function (label, i) {
+      var cls = i < idx ? 'done' : i === idx ? 'current' : 'upcoming';
+      return '<div class="stage-dot ' + cls + '">' +
+        '<span class="stage-dot-circle"></span>' +
+        '<span class="stage-dot-label">' + esc(label) + '</span>' +
+      '</div>';
+    }).join('');
+    return '' +
+      '<div class="stage-tracker' + (size === 'lg' ? ' stage-tracker-lg' : '') + '">' +
+        '<div class="stage-track-line"></div>' +
+        '<div class="stage-track-line-fill" style="width:' + fillPct + '%;"></div>' +
+        '<div class="stage-dots">' + dotsHtml + '</div>' +
+      '</div>';
+  }
+
+  function renderHeader() {
+    var onList = state.screen === 'list' || state.screen === 'detail';
+    var onNotices = state.screen === 'notice-board';
+    var onAdmin = state.screen === 'admin';
+    return '' +
+      '<div class="top-bar">서울특별시 서초구 남부순환로 2583, 8층 · T. 02.3476.6002</div>' +
+      '<div class="brand-row">' +
+        '<div class="brand-mark">지향</div>' +
+        '<div class="brand-text">집단소송포털<span class="brand-sub">법무법인 지향</span></div>' +
+      '</div>' +
+      '<div class="menu-row">' +
+        '<div class="menu-list">' +
+          '<button class="menu-link' + (onList ? ' active' : '') + '" data-action="goList">집단소송</button>' +
+          '<button class="menu-link' + (onNotices ? ' active' : '') + '" data-action="goNotices">공지사항</button>' +
+          '<a class="menu-link" href="https://www.jihyanglaw.com/" target="_blank" rel="noopener noreferrer">법무법인 지향 ↗</a>' +
+        '</div>' +
+        '<button class="menu-admin-link' + (onAdmin ? ' active' : '') + '" data-action="goAdmin">관리자</button>' +
+      '</div>';
+  }
+
+  var IMG_ICON_SVG = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/>' +
+    '<circle cx="8.5" cy="10" r="1.4" fill="currentColor"/>' +
+    '<path d="M21 15.5l-5-5-4 4-3-3-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+  '</svg>';
+
+  function relatedImageHtml(l, size) {
+    var cls = 'related-image' + (size === 'lg' ? ' related-image-lg' : '');
+    if (l.image) {
+      return '<div class="' + cls + '"><img src="' + esc(l.image) + '" alt="" class="related-image-img" onerror="this.style.display=\'none\';this.parentElement.classList.add(\'related-image-placeholder\');this.insertAdjacentHTML(\'afterend\', ' + esc(JSON.stringify(IMG_ICON_SVG + '<span>이미지를 불러올 수 없습니다</span>')) + ');"></div>';
+    }
+    return '<div class="' + cls + ' related-image-placeholder">' + IMG_ICON_SVG + '<span>관련 이미지</span></div>';
+  }
+
+  function featuredMediaHtml(l) {
+    if (l.image) {
+      return '<div class="featured-hero-media"><img src="' + esc(l.image) + '" alt="" class="featured-hero-media-img" onerror="this.style.display=\'none\';this.parentElement.classList.add(\'featured-hero-media-placeholder\');this.insertAdjacentHTML(\'afterend\', ' + esc(JSON.stringify(IMG_ICON_SVG + '<span>이미지를 불러올 수 없습니다</span>')) + ');"></div>';
+    }
+    return '<div class="featured-hero-media featured-hero-media-placeholder">' + IMG_ICON_SVG + '<span>관련 이미지</span></div>';
+  }
+
+  function featuredHeroHtml() {
+    var recruiting = state.lawsuits.filter(function (l) { return l.status === '진행중'; });
+    if (recruiting.length === 0) return '';
+    var idx = ((state.featuredIndex % recruiting.length) + recruiting.length) % recruiting.length;
+    var l = recruiting[idx];
+    var pager = recruiting.length > 1
+      ? '<div class="featured-pager">' + recruiting.map(function (item, i) {
+          return '<button class="featured-pager-dot' + (i === idx ? ' active' : '') + '" data-action="featuredGoto" data-idx="' + i + '"></button>';
+        }).join('') + '</div>'
+      : '';
+    return '' +
+      '<div class="featured-hero">' +
+        featuredMediaHtml(l) +
+        '<div class="featured-hero-body">' +
+          '<div class="featured-eyebrow">' + esc(l.category) + ' · 원고 모집 중</div>' +
+          '<div class="featured-title">' + esc(l.title) + '</div>' +
+          '<div class="featured-desc">' + esc(l.summary) + '</div>' +
+          '<div class="featured-cta-row">' +
+            '<button class="btn-primary" data-action="openDetail" data-id="' + l.id + '">사건 안내 · 참여하기 →</button>' +
+            '<button class="btn-secondary" data-action="openDetailTab" data-id="' + l.id + '" data-tab="notice">공지사항 보기</button>' +
+          '</div>' +
+          pager +
+        '</div>' +
+      '</div>';
+  }
+
+  function cardHtml(l) {
+    return '' +
+      '<div class="lawsuit-card">' +
+        '<div class="card-click-area" data-action="openDetail" data-id="' + l.id + '">' +
+          '<div class="card-top">' +
+            '<span class="badge badge-cat">' + esc(l.category) + '</span>' +
+            statusBadge(l.status) +
+          '</div>' +
+          relatedImageHtml(l) +
+          '<div class="card-title">' + esc(l.title) + '</div>' +
+          '<div class="card-summary">' + esc(l.summary) + '</div>' +
+          '<div class="card-foot-period">접수기간 ' + esc(l.startDate) + ' ~ ' + esc(l.endDate) + '</div>' +
+          stageTrackerHtml(l.stage) +
+        '</div>' +
+        '<div class="card-tab-row">' +
+          '<button class="card-tab-btn" data-action="openDetailTab" data-id="' + l.id + '" data-tab="info">소송안내</button>' +
+          '<button class="card-tab-btn" style="position:relative;" data-action="openDetailTab" data-id="' + l.id + '" data-tab="notice">공지사항' + (hasNewNotice(l) ? '<span class="new-badge">N</span>' : '') + '</button>' +
+          '<button class="card-tab-btn" data-action="openDetailTab" data-id="' + l.id + '" data-tab="faq">자주하는 질문</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderList() {
+    var filters = ['전체', '진행중', '모집마감', '종료'];
+    var filterHtml = filters.map(function (f) {
+      return '<button class="pill-btn' + (state.listFilter === f ? ' active' : '') + '" data-action="pickFilter" data-value="' + f + '">' + f + '</button>';
+    }).join('');
+    var filtered = state.listFilter === '전체' ? state.lawsuits : state.lawsuits.filter(function (l) { return l.status === state.listFilter; });
+    var cardsHtml = filtered.length ? filtered.map(cardHtml).join('') : '';
+
+    return '' +
+      '<div>' +
+        featuredHeroHtml() +
+        '<div class="page-title">진행중인 집단소송</div>' +
+        '<div class="page-sub">카드를 선택하면 소송 안내·공지사항·FAQ를 볼 수 있습니다.</div>' +
+        '<div class="filter-row">' + filterHtml + '</div>' +
+        '<div class="card-grid">' + cardsHtml + '</div>' +
+        (filtered.length === 0 ? '<div class="empty-state">해당 상태의 소송이 없습니다.</div>' : '') +
+      '</div>';
+  }
+
+  function renderDetail() {
+    var l = findLawsuit(state.selectedId) || state.lawsuits[0];
+    if (!l) return '<div class="empty-state">표시할 소송이 없습니다.</div>';
+
+    var tab = state.detailTab;
+    var bodyHtml = '';
+    if (tab === 'info') {
+      bodyHtml = '<div class="info-text">' + esc(l.description) + '</div>';
+    } else if (tab === 'notice') {
+      var lCaseNumbers = (l.caseNumbers || []).slice().sort();
+      var lHasNoTag = l.notices.some(function (n) { return !n.caseNumber; });
+      var lFilterOptions = ['전체'].concat(lCaseNumbers);
+      if (lHasNoTag) lFilterOptions.push('__none__');
+      var lCurrentLabel = state.detailNoticeFilter === '__none__' ? '말머리 없음' : state.detailNoticeFilter;
+      var detailDropdownHtml = lFilterOptions.length > 1
+        ? '' +
+          '<div class="notice-filter-wrap" style="margin-bottom:18px;">' +
+            '<button class="notice-filter-box' + (state.detailNoticeDropdownOpen ? ' open' : '') + '" data-action="toggleDetailNoticeDropdown">' +
+              '<span>' + esc(lCurrentLabel) + '</span><span class="chevron">▾</span>' +
+            '</button>' +
+            (state.detailNoticeDropdownOpen
+              ? '<div class="notice-filter-panel">' +
+                  lFilterOptions.map(function (f) {
+                    var label = f === '__none__' ? '말머리 없음' : f;
+                    return '<button class="notice-filter-option' + (state.detailNoticeFilter === f ? ' active' : '') + '" data-action="pickDetailNoticeFilter" data-value="' + esc(f) + '">' + esc(label) + '</button>';
+                  }).join('') +
+                '</div>'
+              : '') +
+          '</div>'
+        : '';
+
+      var lFilteredNotices = state.detailNoticeFilter === '전체'
+        ? l.notices
+        : state.detailNoticeFilter === '__none__'
+          ? l.notices.filter(function (n) { return !n.caseNumber; })
+          : l.notices.filter(function (n) { return n.caseNumber === state.detailNoticeFilter; });
+
+      var noticeRowsHtml = lFilteredNotices.length
+        ? lFilteredNotices.map(function (n) {
+            return '<div class="notice-row"><div class="notice-title">' + caseNumberTagHtml(n.caseNumber) + esc(n.title) + '</div>' +
+              '<div style="display:flex;align-items:center;gap:8px;">' +
+                (n.isNew ? '<span class="new-badge-inline">N</span>' : '') +
+                '<div class="notice-date">' + esc(n.date) + '</div>' +
+              '</div></div>';
+          }).join('')
+        : '<div class="empty-state">해당 조건의 공지사항이 없습니다.</div>';
+
+      bodyHtml = detailDropdownHtml + noticeRowsHtml;
+    } else if (tab === 'faq') {
+      bodyHtml = l.faqs.length
+        ? l.faqs.map(function (f, idx) {
+            var open = state.faqOpenIndex === idx;
+            return '' +
+              '<div class="faq-item">' +
+                '<button class="faq-q" data-action="toggleFaq" data-idx="' + idx + '">' +
+                  '<span>Q. ' + esc(f.q) + '</span><span class="faq-icon">' + (open ? '−' : '+') + '</span>' +
+                '</button>' +
+                (open ? '<div class="faq-a">A. ' + esc(f.a) + '</div>' : '') +
+              '</div>';
+          }).join('')
+        : '<div class="empty-state">등록된 FAQ가 없습니다.</div>';
+    }
+
+    return '' +
+      '<div>' +
+        '<button class="back-btn" data-action="goList">← 목록으로</button>' +
+        '<div class="detail-hero">' +
+          '<div class="detail-hero-top">' +
+            '<span class="badge badge-cat">' + esc(l.category) + '</span>' +
+            statusBadge(l.status) +
+          '</div>' +
+          relatedImageHtml(l, 'lg') +
+          '<div class="detail-title">' + esc(l.title) + '</div>' +
+          '<div class="detail-period">접수기간 ' + esc(l.startDate) + ' ~ ' + esc(l.endDate) + '</div>' +
+          stageTrackerHtml(l.stage, 'lg') +
+        '</div>' +
+        '<div class="detail-tab-row">' +
+          '<button class="detail-tab-btn' + (tab === 'info' ? ' active' : '') + '" data-action="setDetailTab" data-value="info">소송 안내</button>' +
+          '<button class="detail-tab-btn' + (tab === 'notice' ? ' active' : '') + '" style="position:relative;" data-action="setDetailTab" data-value="notice">공지사항' + (hasNewNotice(l) ? '<span class="new-badge">N</span>' : '') + '</button>' +
+          '<button class="detail-tab-btn' + (tab === 'faq' ? ' active' : '') + '" data-action="setDetailTab" data-value="faq">자주하는 질문</button>' +
+        '</div>' +
+        '<div class="detail-panel">' + bodyHtml + '</div>' +
+      '</div>';
+  }
+
+  function statusOptionsHtml(current) {
+    return STATUS_OPTIONS.map(function (so) {
+      return '<option value="' + so + '"' + (so === current ? ' selected' : '') + '>' + so + '</option>';
+    }).join('');
+  }
+
+  function stageOptionsHtml(current) {
+    return STAGES.map(function (st, i) {
+      return '<option value="' + i + '"' + (i === current ? ' selected' : '') + '>' + st + '</option>';
+    }).join('');
+  }
+
+  function renderAdminList() {
+    var rows = state.lawsuits.map(function (l) {
+      var s = STATUS_STYLE[l.status];
+      return '' +
+        '<div class="admin-row-grid admin-row">' +
+          '<div class="admin-title-cell">' + esc(l.title) + '</div>' +
+          '<div class="admin-muted-cell">' + esc(l.category) + '</div>' +
+          '<div class="admin-muted-cell">' + esc(l.startDate) + ' ~ ' + esc(l.endDate) + '</div>' +
+          '<div class="status-select-wrap">' +
+            '<span class="status-select-dot" style="background:' + s.color + ';"></span>' +
+            '<select class="status-select" data-action="changeStatus" data-id="' + l.id + '">' + statusOptionsHtml(l.status) + '</select>' +
+          '</div>' +
+          '<select class="status-select stage-plain-select" data-action="changeStage" data-id="' + l.id + '">' + stageOptionsHtml(l.stage) + '</select>' +
+          '<div class="admin-actions">' +
+            '<button class="link-btn view" data-action="addNotice" data-id="' + l.id + '">공지</button>' +
+            '<button class="link-btn view" data-action="previewLawsuit" data-id="' + l.id + '">보기</button>' +
+            '<button class="link-btn remove" data-action="removeLawsuit" data-id="' + l.id + '">삭제</button>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+
+    return '' +
+      '<div class="admin-table">' +
+        '<div class="admin-row-grid admin-head"><div>소송명</div><div>카테고리</div><div>게시기간</div><div>상태</div><div>진행단계</div><div></div></div>' +
+        (rows || '<div class="empty-state">등록된 소송이 없습니다.</div>') +
+      '</div>';
+  }
+
+  function editorTextStyle() {
+    var size = state.formFontSize === '작게' ? '12.5px' : state.formFontSize === '크게' ? '16px' : '13.5px';
+    var deco = [];
+    if (state.formUnderline) deco.push('underline');
+    if (state.formStrike) deco.push('line-through');
+    return 'font-size:' + size + ';font-weight:' + (state.formBold ? '700' : '400') +
+      ';font-style:' + (state.formItalic ? 'italic' : 'normal') +
+      ';text-decoration:' + (deco.length ? deco.join(' ') : 'none') +
+      ';text-align:' + state.formAlign + ';color:' + state.formColor + ';';
+  }
+
+  function renderAdminForm() {
+    var colorSwatchesHtml = COLOR_SWATCHES.map(function (c) {
+      var activeBorder = state.formColor === c.hex ? '#16232E' : '#fff';
+      return '<button class="tb-color" title="' + c.label + '" data-action="pickColor" data-hex="' + c.hex + '" style="background:' + c.hex + ';border:2px solid ' + activeBorder + ';"></button>';
+    }).join('');
+
+    var fontSizeOptionsHtml = ['작게', '중간', '크게'].map(function (fo) {
+      return '<option value="' + fo + '"' + (fo === state.formFontSize ? ' selected' : '') + '>' + fo + '</option>';
+    }).join('');
+
+    return '' +
+      '<div class="admin-form-card">' +
+        '<div class="form-grid-2">' +
+          '<div>' +
+            '<label class="field-label">소송명</label>' +
+            '<input class="field-input" data-field="formTitle" value="' + esc(state.formTitle) + '" placeholder="예: OO기업 회계분식 관련 손해배상 청구소송">' +
+          '</div>' +
+          '<div>' +
+            '<label class="field-label">카테고리</label>' +
+            '<input class="field-input" data-field="formCategory" value="' + esc(state.formCategory) + '" placeholder="예: 증권관련집단소송">' +
+          '</div>' +
+        '</div>' +
+        '<div style="margin-bottom:16px;">' +
+          '<label class="field-label">대표 이미지 URL (선택)</label>' +
+          '<input class="field-input" data-field="formImage" value="' + esc(state.formImage) + '" placeholder="https://... (비워두면 기본 이미지 영역이 표시됩니다)">' +
+          '<div style="margin-top:10px;">' + relatedImageHtml({ image: state.formImage }) + '</div>' +
+        '</div>' +
+        '<div class="form-grid-3">' +
+          '<div>' +
+            '<label class="field-label">상태</label>' +
+            '<div class="status-select-wrap">' +
+              '<span class="status-select-dot" style="background:' + STATUS_STYLE[state.formStatus].color + ';"></span>' +
+              '<select class="status-select" data-action="setFormStatus">' + statusOptionsHtml(state.formStatus) + '</select>' +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<label class="field-label">게시 시작일</label>' +
+            '<input class="field-input" type="date" data-field="formStart" value="' + esc(state.formStart) + '">' +
+          '</div>' +
+          '<div>' +
+            '<label class="field-label">게시 종료일</label>' +
+            '<input class="field-input" type="date" data-field="formEnd" value="' + esc(state.formEnd) + '">' +
+          '</div>' +
+        '</div>' +
+        '<div style="margin-bottom:16px;">' +
+          '<label class="field-label">진행 단계</label>' +
+          '<select class="field-input" data-action="setFormStage">' + stageOptionsHtml(state.formStage) + '</select>' +
+        '</div>' +
+        '<div style="margin-bottom:16px;">' +
+          '<label class="field-label">소송 설명 (에디터)</label>' +
+          '<div class="editor-wrap">' +
+            '<div class="editor-toolbar">' +
+              '<button class="tb-btn' + (state.formBold ? ' active' : '') + '" style="font-weight:900;" data-action="toggleBold">B</button>' +
+              '<button class="tb-btn' + (state.formItalic ? ' active' : '') + '" style="font-style:italic;" data-action="toggleItalic">I</button>' +
+              '<button class="tb-btn' + (state.formUnderline ? ' active' : '') + '" style="text-decoration:underline;" data-action="toggleUnderline">U</button>' +
+              '<button class="tb-btn' + (state.formStrike ? ' active' : '') + '" style="text-decoration:line-through;" data-action="toggleStrike">S</button>' +
+              '<span class="tb-sep"></span>' +
+              '<select data-action="setFontSize" style="font-size:12px;border:1px solid var(--line);border-radius:6px;padding:5px 6px;background:#fff;">' + fontSizeOptionsHtml + '</select>' +
+              '<span class="tb-sep"></span>' +
+              '<button class="tb-btn-wide' + (state.formAlign === 'left' ? ' active' : '') + '" data-action="setAlign" data-value="left">좌측</button>' +
+              '<button class="tb-btn-wide' + (state.formAlign === 'center' ? ' active' : '') + '" data-action="setAlign" data-value="center">가운데</button>' +
+              '<button class="tb-btn-wide' + (state.formAlign === 'right' ? ' active' : '') + '" data-action="setAlign" data-value="right">우측</button>' +
+              '<span class="tb-sep"></span>' +
+              colorSwatchesHtml +
+              '<span class="tb-sep"></span>' +
+              '<button class="tb-btn-wide" data-action="insertToken" data-token="' + esc('\n• ') + '">• 목록</button>' +
+              '<button class="tb-btn-wide" data-action="insertToken" data-token="' + esc('\n1. ') + '">1. 목록</button>' +
+              '<button class="tb-btn-wide" data-action="insertToken" data-token="' + esc('\n❝ ') + '">❝ 인용구</button>' +
+              '<button class="tb-btn-wide" data-action="insertToken" data-token="' + esc('\n---\n') + '">— 구분선</button>' +
+              '<button class="tb-btn-wide" data-action="insertToken" data-token="' + esc('\n[이미지 삽입: sample-image.jpg]\n') + '">🖼 이미지 첨부</button>' +
+              '<button class="tb-btn-wide" data-action="insertToken" data-token="' + esc('\n[하이퍼링크: https://example.com]\n') + '">🔗 하이퍼링크</button>' +
+            '</div>' +
+            '<textarea id="editorTextarea" class="editor-text" data-field="formContent" placeholder="소송 개요, 참여 자격, 진행 절차 등을 입력하세요." style="' + editorTextStyle() + '">' + esc(state.formContent) + '</textarea>' +
+          '</div>' +
+          '<div class="editor-hint">※ 데모용 에디터입니다. 실제 구현 시 이미지 업로드·하이퍼링크·서식 지정이 실제 리치 텍스트로 반영됩니다.</div>' +
+        '</div>' +
+        (state.formError ? '<div class="form-error">' + esc(state.formError) + '</div>' : '') +
+        '<div style="display:flex;gap:10px;">' +
+          '<button class="btn-primary" data-action="submitForm">등록하기</button>' +
+          '<button class="btn-secondary" data-action="adminTabList">취소</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  var ADMIN_GROUPS = [
+    { key: 'lawsuit', label: '소송 관리', screens: ['list', 'form'], goto: 'adminTabList' },
+    { key: 'popup', label: '팝업 관리', screens: ['popupList', 'popupForm'], goto: 'adminTabPopupList' },
+    { key: 'banner', label: '우측 배너 관리', screens: ['bannerList', 'bannerForm'], goto: 'adminTabBannerList' },
+    { key: 'cta', label: '하단 CTA 설정', screens: ['cta'], goto: 'adminTabCta' },
+    { key: 'archive', label: '보관함', screens: ['archive'], goto: 'adminTabArchive' }
+  ];
+
+  function actorSelectHtml() {
+    var opts = state.staffMembers.map(function (name) {
+      return '<option value="' + esc(name) + '"' + (name === state.currentActor ? ' selected' : '') + '>' + esc(name) + '</option>';
+    }).join('');
+    return '' +
+      '<div class="actor-bar">' +
+        '<span class="actor-label">현재 작업자</span>' +
+        '<select class="status-select" data-action="setCurrentActor">' + opts + '</select>' +
+        '<span class="actor-hint">관리자 계정을 여러 직원이 함께 사용합니다. 게시물을 삭제하면 여기서 선택한 이름이 "보관함"의 처리자로 기록됩니다.</span>' +
+      '</div>';
+  }
+
+  function renderAdmin() {
+    var groupsHtml = ADMIN_GROUPS.map(function (g) {
+      var active = g.screens.indexOf(state.adminTab) !== -1;
+      return '<button class="admin-group-btn' + (active ? ' active' : '') + '" data-action="' + g.goto + '">' + g.label + '</button>';
+    }).join('');
+
+    var body;
+    if (state.adminTab === 'list') body = renderAdminList();
+    else if (state.adminTab === 'form') body = renderAdminForm();
+    else if (state.adminTab === 'popupList') body = renderAdminPopupList();
+    else if (state.adminTab === 'popupForm') body = renderAdminPopupForm();
+    else if (state.adminTab === 'bannerList') body = renderAdminBannerList();
+    else if (state.adminTab === 'bannerForm') body = renderAdminBannerForm();
+    else if (state.adminTab === 'archive') body = renderAdminArchive();
+    else body = renderAdminCta();
+
+    return '' +
+      '<div>' +
+        '<div class="page-title">관리자</div>' +
+        '<div class="page-sub">소송 등록, 팝업·우측 배너, 하단 CTA 우선순위를 관리합니다.</div>' +
+        actorSelectHtml() +
+        '<div class="admin-tab-groups">' + groupsHtml + '</div>' +
+        body +
+      '</div>';
+  }
+
+  function renderAdminArchive() {
+    var rows = state.archive.map(function (a) {
+      return '' +
+        '<div class="admin-row-grid admin-row" style="grid-template-columns:0.7fr 1.7fr 0.9fr 0.9fr 1fr 0.6fr;">' +
+          '<div class="admin-muted-cell">' + esc(a.typeLabel) + '</div>' +
+          '<div class="admin-title-cell">' + esc(a.title || '(제목 없음)') + '</div>' +
+          '<div class="admin-muted-cell">' + esc(a.reason) + '</div>' +
+          '<div class="admin-muted-cell">' + esc(a.actor) + '</div>' +
+          '<div class="admin-muted-cell">' + esc(a.at) + '</div>' +
+          '<div class="admin-actions">' +
+            '<button class="link-btn view" data-action="restoreArchiveItem" data-id="' + a.id + '">복원</button>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+
+    return '' +
+      '<div class="admin-note">삭제되었거나 노출 기간이 만료되어 종료된 게시물(소송·팝업·배너)이 보관되는 곳입니다. 목록에서는 사라지지만 완전히 지워지지 않으며, 필요하면 복원할 수 있습니다.</div>' +
+      '<div class="admin-table">' +
+        '<div class="admin-row-grid admin-head" style="grid-template-columns:0.7fr 1.7fr 0.9fr 0.9fr 1fr 0.6fr;"><div>구분</div><div>제목</div><div>사유</div><div>처리자</div><div>처리 일시</div><div></div></div>' +
+        (rows || '<div class="admin-empty-list-row">보관된 게시물이 없습니다.</div>') +
+      '</div>';
+  }
+
+  function renderAdminPopupList() {
+    var rows = state.popups.map(function (p) {
+      return '' +
+        '<div class="admin-row-grid admin-row" style="grid-template-columns:1.6fr 1fr 1fr 0.9fr;">' +
+          '<div class="admin-title-cell">' + esc(p.tag ? '[' + p.tag + '] ' : '') + esc((p.title || '').split('\n')[0]) + '</div>' +
+          '<div class="admin-muted-cell">' + (p.start ? fmtSchedule(p.start) : '즉시') + ' ~ ' + (p.end ? fmtSchedule(p.end) : '무기한') + '</div>' +
+          '<div><span class="pub-badge ' + (p.published ? 'on' : 'off') + '">' + (p.published ? '게시중 · ' + scheduleStatusLabel(p) : '미게시') + '</span></div>' +
+          '<div class="admin-actions">' +
+            '<button class="link-btn view" data-action="editPopup" data-id="' + p.id + '">수정</button>' +
+            '<button class="link-btn remove" data-action="removePopup" data-id="' + p.id + '">삭제</button>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+
+    return '' +
+      '<div class="tab-group" style="margin:20px 0;">' +
+        '<button class="tab-btn active" data-action="adminTabPopupList">등록된 팝업 (' + state.popups.length + ')</button>' +
+        '<button class="tab-btn" data-action="adminTabPopupNew">+ 신규 등록</button>' +
+      '</div>' +
+      '<div class="admin-table">' +
+        '<div class="admin-row-grid admin-head" style="grid-template-columns:1.6fr 1fr 1fr 0.9fr;"><div>팝업</div><div>노출기간</div><div>게시상태</div><div></div></div>' +
+        (rows || '<div class="admin-empty-list-row">등록된 팝업이 없습니다.</div>') +
+      '</div>';
+  }
+
+  function renderAdminPopupForm() {
+    return '' +
+      '<div class="admin-form-card">' +
+        '<div class="field-row">' +
+          '<label class="switch"><input type="checkbox" data-action="togglePopupFormPublished"' + (state.popupFormPublished ? ' checked' : '') + '><span class="switch-track"></span></label>' +
+          '<span class="field-label" style="margin:0;">게시 여부 — ' + (state.popupFormPublished ? 'ON (게시)' : 'OFF (미게시)') + '</span>' +
+        '</div>' +
+        '<div class="form-grid-2">' +
+          '<div>' +
+            '<label class="field-label">노출 시작 일시 (선택 · 예약 노출)</label>' +
+            '<input class="field-input" type="datetime-local" data-field="popupFormStart" value="' + esc(state.popupFormStart) + '">' +
+          '</div>' +
+          '<div>' +
+            '<label class="field-label">노출 종료 일시 (선택)</label>' +
+            '<input class="field-input" type="datetime-local" data-field="popupFormEnd" value="' + esc(state.popupFormEnd) + '">' +
+          '</div>' +
+        '</div>' +
+        '<div class="admin-note">비워두면 시작은 "즉시", 종료는 "무기한"으로 처리됩니다. 시각까지 지정한 시점에 맞춰 자동으로 노출/숨김 처리(예약 적용)됩니다.</div>' +
+        '<div class="form-grid-2">' +
+          '<div>' +
+            '<label class="field-label">상단 태그</label>' +
+            '<input class="field-input" data-field="popupFormTag" value="' + esc(state.popupFormTag) + '" placeholder="예: OO기업 소송 안내">' +
+          '</div>' +
+          '<div>' +
+            '<label class="field-label">신청 버튼 링크 URL (선택)</label>' +
+            '<input class="field-input" data-field="popupFormCtaUrl" value="' + esc(state.popupFormCtaUrl) + '" placeholder="https://...">' +
+          '</div>' +
+        '</div>' +
+        '<div style="margin-bottom:16px;">' +
+          '<label class="field-label">이미지 (선택)</label>' +
+          '<div class="image-input-row">' +
+            '<input class="field-input" data-field="popupFormImage" value="' + esc(state.popupFormImage) + '" placeholder="이미지 URL을 입력하거나 파일을 첨부하세요">' +
+            '<label class="file-pick-btn">파일 첨부<input type="file" accept="image/*" data-action="pickPopupImageFile"></label>' +
+          '</div>' +
+          (state.popupFormImage ? '<div class="image-preview-row"><img src="' + esc(state.popupFormImage) + '" style="width:120px;height:80px;object-fit:cover;border-radius:8px;" alt=""><button type="button" class="image-clear-btn" data-action="clearPopupImage">이미지 제거</button></div>' : '') +
+        '</div>' +
+        '<div style="margin-bottom:16px;">' +
+          '<label class="field-label">제목 (줄바꿈 가능)</label>' +
+          '<textarea class="field-input" style="min-height:60px;" data-field="popupFormTitle" placeholder="예: OO기업 회계분식 사건\n피해 보상 관련 안내">' + esc(state.popupFormTitle) + '</textarea>' +
+        '</div>' +
+        '<div style="margin-bottom:16px;">' +
+          '<label class="field-label">본문</label>' +
+          '<textarea class="field-input" style="min-height:160px;" data-field="popupFormBody" placeholder="## 소제목을 입력하면 01, 02 번호가 자동으로 붙습니다.\n본문 내용을 입력하세요.">' + esc(state.popupFormBody) + '</textarea>' +
+          '<div class="editor-hint">※ 줄 앞에 "## "을 붙이면 01, 02 형태의 번호가 매겨진 소제목으로 표시됩니다.</div>' +
+        '</div>' +
+        '<div class="form-grid-2">' +
+          '<div>' +
+            '<label class="field-label">스크롤 안내 문구 (선택)</label>' +
+            '<input class="field-input" data-field="popupFormScrollHint" value="' + esc(state.popupFormScrollHint) + '">' +
+          '</div>' +
+          '<div>' +
+            '<label class="field-label">신청 버튼 문구 (선택)</label>' +
+            '<input class="field-input" data-field="popupFormCtaLabel" value="' + esc(state.popupFormCtaLabel) + '" placeholder="예: OO기업 소송 신청하러 가기 →">' +
+          '</div>' +
+        '</div>' +
+        '<div class="checkbox-row" style="margin-bottom:20px;">' +
+          '<input type="checkbox" id="popupHideOpt" data-action="togglePopupFormHideOpt"' + (state.popupFormAllowHideToday ? ' checked' : '') + '>' +
+          '<label for="popupHideOpt">"오늘 하루 보지 않기" 닫기 옵션 표시</label>' +
+        '</div>' +
+        (state.popupFormError ? '<div class="form-error">' + esc(state.popupFormError) + '</div>' : '') +
+        '<div style="display:flex;gap:10px;">' +
+          '<button class="btn-primary" data-action="submitPopupForm">' + (state.popupFormId ? '수정 저장' : '등록하기') + '</button>' +
+          '<button class="btn-secondary" data-action="adminTabPopupList">취소</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderAdminBannerList() {
+    var rows = state.banners.map(function (b) {
+      return '' +
+        '<div class="admin-row-grid admin-row" style="grid-template-columns:0.6fr 2fr 1.4fr 0.8fr;align-items:center;">' +
+          '<div>' + adminThumbHtml(b) + '</div>' +
+          '<div class="admin-title-cell">' + esc(b.text) + '</div>' +
+          '<div class="admin-muted-cell">' + (b.url ? esc(b.url) : '연결 URL 없음') + '</div>' +
+          '<div class="admin-actions">' +
+            '<button class="link-btn view" data-action="editBanner" data-id="' + b.id + '">수정</button>' +
+            '<button class="link-btn remove" data-action="removeBanner" data-id="' + b.id + '">삭제</button>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+
+    return '' +
+      '<div class="tab-group" style="margin:20px 0;">' +
+        '<button class="tab-btn active" data-action="adminTabBannerList">등록된 배너 항목 (' + state.banners.length + ')</button>' +
+        '<button class="tab-btn" data-action="adminTabBannerNew">+ 신규 등록</button>' +
+      '</div>' +
+      '<div class="admin-form-card" style="margin-bottom:20px;">' +
+        '<div class="field-row" style="margin-bottom:20px;">' +
+          '<label class="switch"><input type="checkbox" data-action="toggleBannerEnabled"' + (state.bannerEnabled ? ' checked' : '') + '><span class="switch-track"></span></label>' +
+          '<span class="field-label" style="margin:0;">우측 플로팅 배너 노출 — ' + (state.bannerEnabled ? 'ON' : 'OFF') + '</span>' +
+        '</div>' +
+        '<label class="field-label">동시 노출 개수</label>' +
+        '<select class="field-input" style="max-width:160px;" data-action="setBannerMaxCount">' +
+          [1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (state.bannerMaxCount === n ? ' selected' : '') + '>' + n + '개</option>'; }).join('') +
+        '</select>' +
+      '</div>' +
+      '<div class="admin-table">' +
+        '<div class="admin-row-grid admin-head" style="grid-template-columns:0.6fr 2fr 1.4fr 0.8fr;"><div>이미지</div><div>텍스트</div><div>이동 URL</div><div></div></div>' +
+        (rows || '<div class="admin-empty-list-row">등록된 배너 항목이 없습니다.</div>') +
+      '</div>';
+  }
+
+  function renderAdminBannerForm() {
+    return '' +
+      '<div class="admin-form-card">' +
+        '<div style="margin-bottom:16px;">' +
+          '<label class="field-label">이미지 (선택)</label>' +
+          '<div class="image-input-row">' +
+            '<input class="field-input" data-field="bannerFormImage" value="' + esc(state.bannerFormImage) + '" placeholder="이미지 URL을 입력하거나 파일을 첨부하세요 (비워두면 기본 아이콘 표시)">' +
+            '<label class="file-pick-btn">파일 첨부<input type="file" accept="image/*" data-action="pickBannerImageFile"></label>' +
+          '</div>' +
+          (state.bannerFormImage ? '<div class="image-preview-row"><img src="' + esc(state.bannerFormImage) + '" style="width:100px;height:70px;object-fit:cover;border-radius:8px;" alt=""><button type="button" class="image-clear-btn" data-action="clearBannerImage">이미지 제거</button></div>' : '') +
+        '</div>' +
+        '<div style="margin-bottom:16px;">' +
+          '<label class="field-label">타이틀(텍스트)</label>' +
+          '<input class="field-input" data-field="bannerFormText" value="' + esc(state.bannerFormText) + '" placeholder="예: 집단소송 참여 절차 안내 보기">' +
+        '</div>' +
+        '<div style="margin-bottom:16px;">' +
+          '<label class="field-label">클릭 시 이동 URL (선택)</label>' +
+          '<input class="field-input" data-field="bannerFormUrl" value="' + esc(state.bannerFormUrl) + '" placeholder="https://...">' +
+        '</div>' +
+        (state.bannerFormError ? '<div class="form-error">' + esc(state.bannerFormError) + '</div>' : '') +
+        '<div style="display:flex;gap:10px;">' +
+          '<button class="btn-primary" data-action="submitBannerForm">' + (state.bannerFormId ? '수정 저장' : '등록하기') + '</button>' +
+          '<button class="btn-secondary" data-action="adminTabBannerList">취소</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderAdminCta() {
+    var recruiting = state.lawsuits.filter(function (l) { return l.status === '진행중'; });
+    var target = ctaTargetLawsuit();
+    var optionsHtml = '<option value=""' + (!state.ctaOverrideId ? ' selected' : '') + '>자동 (최신 모집중 사건 우선 노출)</option>' +
+      recruiting.map(function (l) {
+        return '<option value="' + l.id + '"' + (state.ctaOverrideId === l.id ? ' selected' : '') + '>' + esc(l.title) + '</option>';
+      }).join('');
+
+    return '' +
+      '<div class="admin-form-card">' +
+        '<div class="field-row" style="margin-bottom:22px;">' +
+          '<label class="switch"><input type="checkbox" data-action="toggleCtaEnabled"' + (state.ctaEnabled ? ' checked' : '') + '><span class="switch-track"></span></label>' +
+          '<span class="field-label" style="margin:0;">모바일 하단 고정 CTA 버튼 노출 — ' + (state.ctaEnabled ? 'ON' : 'OFF') + '</span>' +
+        '</div>' +
+        '<div style="margin-bottom:6px;">' +
+          '<label class="field-label">최상단 노출 우선순위 사건 지정</label>' +
+          '<select class="field-input" data-action="setCtaOverride">' + optionsHtml + '</select>' +
+        '</div>' +
+        '<div class="admin-note">기본값은 "모집중(진행중)" 상태의 사건 중 접수 시작일이 가장 최근인 사건입니다. 우선순위 사건을 지정하면 해당 사건이 항상 최상단에 노출되며, 모집중 사건이 하나도 없으면 버튼이 자동으로 숨겨집니다.</div>' +
+        (target
+          ? '<div class="cta-preview-card"><div style="flex:1;"><div class="sticky-cta-eyebrow">' + esc(target.category) + ' · 원고 모집 중</div><div class="sticky-cta-title" style="white-space:normal;">' + esc(target.title) + '</div></div><button class="btn-primary">참여 신청하기 →</button></div>'
+          : '<div class="admin-empty-list-row">현재 노출할 모집중 사건이 없어 CTA 버튼이 표시되지 않습니다.</div>') +
+      '</div>';
+  }
+
+  function renderNoticeBoard() {
+    var all = [];
+    state.lawsuits.forEach(function (l) {
+      l.notices.forEach(function (n) {
+        all.push({ lawsuitId: l.id, lawsuitTitle: l.title, category: l.category, date: n.date, title: n.title, isNew: n.isNew, caseNumber: n.caseNumber });
+      });
+    });
+    all.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+
+    var caseNumberSet = [];
+    all.forEach(function (n) {
+      if (n.caseNumber && caseNumberSet.indexOf(n.caseNumber) === -1) caseNumberSet.push(n.caseNumber);
+    });
+    caseNumberSet.sort();
+    var hasNoTag = all.some(function (n) { return !n.caseNumber; });
+
+    var filterOptions = ['전체'].concat(caseNumberSet);
+    if (hasNoTag) filterOptions.push('__none__');
+    var currentLabel = state.noticeBoardFilter === '__none__' ? '말머리 없음' : state.noticeBoardFilter;
+    var dropdownHtml = filterOptions.length > 1
+      ? '' +
+        '<div class="notice-filter-wrap">' +
+          '<button class="notice-filter-box' + (state.noticeBoardDropdownOpen ? ' open' : '') + '" data-action="toggleNoticeBoardDropdown">' +
+            '<span>' + esc(currentLabel) + '</span><span class="chevron">▾</span>' +
+          '</button>' +
+          (state.noticeBoardDropdownOpen
+            ? '<div class="notice-filter-panel">' +
+                filterOptions.map(function (f) {
+                  var label = f === '__none__' ? '말머리 없음' : f;
+                  return '<button class="notice-filter-option' + (state.noticeBoardFilter === f ? ' active' : '') + '" data-action="pickNoticeBoardFilter" data-value="' + esc(f) + '">' + esc(label) + '</button>';
+                }).join('') +
+              '</div>'
+            : '') +
+        '</div>'
+      : '';
+
+    var filtered = state.noticeBoardFilter === '전체'
+      ? all
+      : state.noticeBoardFilter === '__none__'
+        ? all.filter(function (n) { return !n.caseNumber; })
+        : all.filter(function (n) { return n.caseNumber === state.noticeBoardFilter; });
+
+    var rows = filtered.length
+      ? filtered.map(function (n) {
+          return '' +
+            '<div class="notice-board-row" data-action="openDetailTab" data-id="' + n.lawsuitId + '" data-tab="notice">' +
+              '<div class="notice-board-main">' +
+                '<span class="badge badge-cat">' + esc(n.category) + '</span>' +
+                '<div class="notice-board-title">' + caseNumberTagHtml(n.caseNumber) + esc(n.title) + (n.isNew ? '<span class="new-badge-inline" style="margin-left:8px;vertical-align:middle;">N</span>' : '') + '</div>' +
+                '<div class="notice-board-source">' + esc(n.lawsuitTitle) + '</div>' +
+              '</div>' +
+              '<div class="notice-board-date">' + esc(n.date) + '</div>' +
+            '</div>';
+        }).join('')
+      : '<div class="empty-state">해당 말머리의 공지사항이 없습니다.</div>';
+
+    return '' +
+      '<div>' +
+        '<div class="page-title">공지사항</div>' +
+        '<div class="page-sub">전체 집단소송 사건의 공지사항을 한 곳에서 확인하세요. 사건번호(말머리)를 선택해 모아 볼 수 있습니다.</div>' +
+        (caseNumberSet.length ? '<div style="margin-top:20px;margin-bottom:24px;">' + dropdownHtml + '</div>' : '') +
+        '<div class="admin-table" style="margin-top:' + (caseNumberSet.length ? '0' : '24px') + ';">' + rows + '</div>' +
+      '</div>';
+  }
+
+  function renderNoticeModal() {
+    if (!state.noticeFormLawsuitId) return '';
+    var l = findLawsuit(state.noticeFormLawsuitId);
+    if (!l) return '';
+    var caseNumbers = l.caseNumbers || [];
+    var isNew = state.noticeFormCaseNumber === '__new__';
+    var optionsHtml = caseNumbers.map(function (cn) {
+      return '<option value="' + esc(cn) + '"' + (state.noticeFormCaseNumber === cn ? ' selected' : '') + '>' + esc(cn) + '</option>';
+    }).join('');
+
+    return '' +
+      '<div class="modal-overlay">' +
+        '<div class="modal-card">' +
+          '<div class="modal-title">공지 등록 · ' + esc(l.title) + '</div>' +
+          '<div style="margin-bottom:14px;">' +
+            '<label class="field-label">말머리 (사건번호, 선택)</label>' +
+            '<select class="field-input" data-action="setNoticeFormCaseNumber">' +
+              '<option value=""' + (state.noticeFormCaseNumber === '' ? ' selected' : '') + '>말머리 없음</option>' +
+              optionsHtml +
+              '<option value="__new__"' + (isNew ? ' selected' : '') + '>+ 새 사건번호 입력</option>' +
+            '</select>' +
+            (isNew ? '<input class="field-input" style="margin-top:8px;" data-field="noticeFormNewCaseNumber" value="' + esc(state.noticeFormNewCaseNumber) + '" placeholder="예: 2026가합1234">' : '') +
+          '</div>' +
+          '<div style="margin-bottom:18px;">' +
+            '<label class="field-label">공지 제목</label>' +
+            '<input class="field-input" data-field="noticeFormTitle" value="' + esc(state.noticeFormTitle) + '" placeholder="공지 제목을 입력하세요">' +
+          '</div>' +
+          (state.noticeFormError ? '<div class="form-error">' + esc(state.noticeFormError) + '</div>' : '') +
+          '<div style="display:flex;gap:10px;justify-content:flex-end;">' +
+            '<button class="btn-secondary" data-action="noticeFormCancel">취소</button>' +
+            '<button class="btn-primary" data-action="noticeFormSubmit">등록</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderPopupOverlay() {
+    var p = activePopup();
+    if (!p) return '';
+    var sections = parsePopupSections(p.body);
+    var sectionsHtml = sections.map(function (s, i) {
+      return '' +
+        '<div class="popup-section">' +
+          (s.heading ? '<div class="popup-section-head"><span class="popup-section-num">' + String(i + 1).padStart(2, '0') + '</span><span>' + esc(s.heading) + '</span></div>' : '') +
+          '<div class="popup-section-text">' + esc(s.text) + '</div>' +
+        '</div>';
+    }).join('');
+    return '' +
+      '<div class="popup-overlay">' +
+        '<div class="popup-card">' +
+          '<div class="popup-topbar">' +
+            '<div class="popup-topbar-brand"><span class="brand-mark">지향</span><span>집단소송센터</span></div>' +
+            '<button class="popup-close-x" data-action="popupClose" data-id="' + p.id + '">✕</button>' +
+          '</div>' +
+          '<div class="popup-body">' +
+            (p.tag ? '<div class="popup-tag">' + esc(p.tag) + '</div>' : '') +
+            '<div class="popup-title">' + esc(p.title) + '</div>' +
+            (p.image ? '<img class="popup-hero-img" src="' + esc(p.image) + '" alt="">' : '') +
+            sectionsHtml +
+            (p.scrollHint ? '<div class="popup-scroll-hint" style="display:none;">↓ ' + esc(p.scrollHint) + '</div>' : '') +
+          '</div>' +
+          '<div class="popup-footer">' +
+            '<button class="btn-secondary" data-action="popupClose" data-id="' + p.id + '">닫기</button>' +
+            (p.ctaLabel ? '<button class="btn-primary" data-action="popupCta" data-id="' + p.id + '" data-url="' + esc(p.ctaUrl) + '">' + esc(p.ctaLabel) + '</button>' : '') +
+          '</div>' +
+          (p.allowHideToday ? '<button class="popup-hide-today" data-action="popupHideToday" data-id="' + p.id + '">오늘 하루 보지 않기</button>' : '') +
+        '</div>' +
+      '</div>';
+  }
+
+  function bannerItemThumb(b) {
+    if (b.image) return '<img class="floating-banner-item-img" src="' + esc(b.image) + '" alt="" onerror="this.outerHTML=' + esc(JSON.stringify('<div class="floating-banner-item-img-ph">' + IMG_ICON_SVG + '</div>')) + ';">';
+    return '<div class="floating-banner-item-img-ph">' + IMG_ICON_SVG + '</div>';
+  }
+
+  function adminThumbHtml(b) {
+    if (b.image) return '<img class="item-thumb" src="' + esc(b.image) + '" alt="" onerror="this.outerHTML=' + esc(JSON.stringify('<div class="item-thumb-ph">' + IMG_ICON_SVG + '</div>')) + ';">';
+    return '<div class="item-thumb-ph">' + IMG_ICON_SVG + '</div>';
+  }
+
+  function renderFloatingBanner() {
+    if (!state.bannerEnabled) return '';
+    var items = state.banners.slice(0, Math.max(0, state.bannerMaxCount));
+    if (items.length === 0) return '';
+    var panel = state.bannerCollapsed ? '' :
+      '<div class="floating-banner-panel">' +
+        items.map(function (b) {
+          var tag = b.url ? 'a' : 'button';
+          var hrefAttr = b.url ? ' href="' + esc(b.url) + '" target="_blank" rel="noopener noreferrer"' : '';
+          return '<' + tag + ' class="floating-banner-item"' + hrefAttr + ' data-action="bannerClick" data-id="' + b.id + '">' +
+            bannerItemThumb(b) +
+            '<div class="floating-banner-item-text">' + esc(b.text) + '</div>' +
+          '</' + tag + '>';
+        }).join('') +
+      '</div>';
+    return '' +
+      '<div class="floating-banner">' +
+        '<button class="floating-banner-toggle" data-action="toggleBannerCollapsed" title="' + (state.bannerCollapsed ? '열기' : '접기') + '">' + (state.bannerCollapsed ? '‹' : '›') + '</button>' +
+        panel +
+      '</div>';
+  }
+
+  function renderStickyCta() {
+    var l = ctaTargetLawsuit();
+    if (!l) return '';
+    return '' +
+      '<div class="sticky-cta">' +
+        '<div class="sticky-cta-text">' +
+          '<div class="sticky-cta-eyebrow">' + esc(l.category) + ' · 원고 모집 중</div>' +
+          '<div class="sticky-cta-title">' + esc(l.title) + '</div>' +
+        '</div>' +
+        '<button class="btn-primary" data-action="openDetail" data-id="' + l.id + '">참여 신청하기 →</button>' +
+      '</div>';
+  }
+
+  function render() {
+    archiveExpiredPopups();
+    var body = state.screen === 'list' ? renderList()
+      : state.screen === 'detail' ? renderDetail()
+      : state.screen === 'admin' ? renderAdmin()
+      : renderNoticeBoard();
+    var showSiteWidgets = state.screen !== 'admin';
+    var popupHtml = showSiteWidgets ? renderPopupOverlay() : '';
+    app.innerHTML =
+      renderHeader() +
+      '<div class="main-content">' + body + '</div>' +
+      '<div class="site-footer">집단소송포털 개편 데모 — 실제 데이터가 아닌 화면 흐름 확인용 샘플입니다.</div>' +
+      renderNoticeModal() +
+      (showSiteWidgets ? renderFloatingBanner() + renderStickyCta() : '') +
+      popupHtml;
+    // 팝업이 모달로 노출되는 동안에는 배경(바탕 페이지) 스크롤을 잠가 뒤 화면이 함께 움직이지 않도록 함
+    document.body.style.overflow = popupHtml ? 'hidden' : '';
+    if (popupHtml) setupPopupScrollHint();
+  }
+
+  // "아래로 내려 공지 끝까지 읽어주세요" 문구는 (1) 내용이 길어 스크롤이 실제로 생기는 경우에만 보이고,
+  // (2) 사용자가 끝까지 스크롤하면 더 읽을 내용이 없다는 뜻이므로 자동으로 사라지도록 처리
+  function setupPopupScrollHint() {
+    var card = document.querySelector('.popup-card');
+    var hint = document.querySelector('.popup-scroll-hint');
+    if (!card || !hint) return;
+    function updateHint() {
+      var needsScroll = card.scrollHeight > card.clientHeight + 4;
+      var reachedEnd = card.scrollTop + card.clientHeight >= card.scrollHeight - 4;
+      hint.style.display = (needsScroll && !reachedEnd) ? 'block' : 'none';
+    }
+    updateHint();
+    card.addEventListener('scroll', updateHint);
+  }
+
+  /* ============== 이벤트 처리 ============== */
+
+  function focusEditorEnd() {
+    var ta = document.getElementById('editorTextarea');
+    if (ta) {
+      ta.focus();
+      var len = ta.value.length;
+      try { ta.setSelectionRange(len, len); } catch (e) {}
+    }
+  }
+
+  app.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-action]');
+    if (!el) return;
+    var action = el.getAttribute('data-action');
+    var id = el.getAttribute('data-id');
+    var value = el.getAttribute('data-value');
+    var refocus = false;
+
+    switch (action) {
+      case 'goList': state.screen = 'list'; break;
+      case 'pickFilter': state.listFilter = value; break;
+      case 'toggleNoticeBoardDropdown': state.noticeBoardDropdownOpen = !state.noticeBoardDropdownOpen; break;
+      case 'pickNoticeBoardFilter': state.noticeBoardFilter = value; state.noticeBoardDropdownOpen = false; break;
+      case 'toggleDetailNoticeDropdown': state.detailNoticeDropdownOpen = !state.detailNoticeDropdownOpen; break;
+      case 'pickDetailNoticeFilter': state.detailNoticeFilter = value; state.detailNoticeDropdownOpen = false; break;
+      case 'goAdmin': state.screen = 'admin'; state.adminTab = 'list'; break;
+      case 'goNotices': state.screen = 'notice-board'; state.noticeBoardDropdownOpen = false; break;
+      case 'featuredGoto': state.featuredIndex = parseInt(el.getAttribute('data-idx'), 10); break;
+      case 'openDetail':
+        e.preventDefault();
+        state.screen = 'detail'; state.selectedId = id; state.detailTab = 'info'; state.faqOpenIndex = null;
+        state.detailNoticeFilter = '전체'; state.detailNoticeDropdownOpen = false;
+        break;
+      case 'openDetailTab':
+        state.screen = 'detail'; state.selectedId = id; state.detailTab = el.getAttribute('data-tab'); state.faqOpenIndex = null;
+        state.detailNoticeFilter = '전체'; state.detailNoticeDropdownOpen = false;
+        if (el.getAttribute('data-tab') === 'notice') markNoticesRead(id);
+        break;
+      case 'setDetailTab':
+        state.detailTab = value;
+        if (value === 'notice') markNoticesRead(state.selectedId);
+        break;
+      case 'toggleFaq':
+        var idx = parseInt(el.getAttribute('data-idx'), 10);
+        state.faqOpenIndex = state.faqOpenIndex === idx ? null : idx;
+        break;
+      case 'adminTabList': state.adminTab = 'list'; state.formError = ''; break;
+      case 'adminTabForm': state.adminTab = 'form'; break;
+      case 'adminTabPopupList': state.adminTab = 'popupList'; break;
+      case 'adminTabPopupNew':
+        state.adminTab = 'popupForm';
+        state.popupFormId = null; state.popupFormPublished = true; state.popupFormTag = ''; state.popupFormImage = ''; state.popupFormTitle = '';
+        state.popupFormBody = ''; state.popupFormScrollHint = '아래로 내려 공지 끝까지 읽어주세요';
+        state.popupFormCtaLabel = ''; state.popupFormCtaUrl = ''; state.popupFormAllowHideToday = true;
+        state.popupFormStart = ''; state.popupFormEnd = ''; state.popupFormError = '';
+        break;
+      case 'editPopup':
+        var epop = state.popups.find(function (p) { return p.id === id; });
+        if (!epop) break;
+        state.adminTab = 'popupForm';
+        state.popupFormId = epop.id; state.popupFormPublished = epop.published; state.popupFormTag = epop.tag;
+        state.popupFormImage = epop.image || '';
+        state.popupFormTitle = epop.title; state.popupFormBody = epop.body; state.popupFormScrollHint = epop.scrollHint;
+        state.popupFormCtaLabel = epop.ctaLabel; state.popupFormCtaUrl = epop.ctaUrl; state.popupFormAllowHideToday = epop.allowHideToday;
+        state.popupFormStart = epop.start; state.popupFormEnd = epop.end; state.popupFormError = '';
+        break;
+      case 'removePopup':
+        var delPop = state.popups.find(function (p) { return p.id === id; });
+        if (delPop) {
+          var delPopTitle = (delPop.tag ? '[' + delPop.tag + '] ' : '') + (delPop.title || '').split('\n')[0];
+          archiveItem('popup', '팝업', delPopTitle, delPop, '삭제');
+        }
+        state.popups = state.popups.filter(function (p) { return p.id !== id; });
+        break;
+      case 'clearPopupImage':
+        state.popupFormImage = '';
+        break;
+      case 'submitPopupForm':
+        if (!state.popupFormTitle.trim()) { state.popupFormError = '팝업 제목을 입력해 주세요.'; render(); return; }
+        var popupData = {
+          published: state.popupFormPublished, tag: state.popupFormTag.trim(), image: state.popupFormImage,
+          title: state.popupFormTitle.trim(),
+          body: state.popupFormBody, scrollHint: state.popupFormScrollHint.trim(),
+          ctaLabel: state.popupFormCtaLabel.trim(), ctaUrl: state.popupFormCtaUrl.trim(),
+          allowHideToday: state.popupFormAllowHideToday, start: state.popupFormStart, end: state.popupFormEnd
+        };
+        if (state.popupFormId) {
+          state.popups = state.popups.map(function (p) { return p.id === state.popupFormId ? Object.assign({}, p, popupData) : p; });
+        } else {
+          state.popups = [Object.assign({ id: 'pop' + Date.now() }, popupData)].concat(state.popups);
+        }
+        state.adminTab = 'popupList'; state.popupFormId = null; state.popupFormError = '';
+        break;
+      case 'popupClose':
+        state.popupClosedIds = state.popupClosedIds.concat([id]);
+        break;
+      case 'popupHideToday':
+        state.popupHiddenTodayIds = state.popupHiddenTodayIds.concat([id + '|' + todayKey()]);
+        break;
+      case 'popupCta':
+        state.popupClosedIds = state.popupClosedIds.concat([id]);
+        var purl = el.getAttribute('data-url');
+        if (purl) { render(); window.open(purl, '_blank'); return; }
+        break;
+      case 'toggleBannerCollapsed': state.bannerCollapsed = !state.bannerCollapsed; break;
+      case 'bannerClick': break;
+      case 'adminTabBannerList': state.adminTab = 'bannerList'; break;
+      case 'adminTabBannerNew':
+        state.adminTab = 'bannerForm';
+        state.bannerFormId = null; state.bannerFormImage = ''; state.bannerFormText = ''; state.bannerFormUrl = ''; state.bannerFormError = '';
+        break;
+      case 'editBanner':
+        var ebn = state.banners.find(function (b) { return b.id === id; });
+        if (!ebn) break;
+        state.adminTab = 'bannerForm';
+        state.bannerFormId = ebn.id; state.bannerFormImage = ebn.image; state.bannerFormText = ebn.text; state.bannerFormUrl = ebn.url; state.bannerFormError = '';
+        break;
+      case 'removeBanner':
+        var delBn = state.banners.find(function (b) { return b.id === id; });
+        if (delBn) {
+          archiveItem('banner', '배너', delBn.text, delBn, '삭제');
+        }
+        state.banners = state.banners.filter(function (b) { return b.id !== id; });
+        break;
+      case 'clearBannerImage':
+        state.bannerFormImage = '';
+        break;
+      case 'submitBannerForm':
+        if (!state.bannerFormText.trim()) { state.bannerFormError = '타이틀(텍스트)을 입력해 주세요.'; render(); return; }
+        var bannerData = { image: state.bannerFormImage.trim(), text: state.bannerFormText.trim(), url: state.bannerFormUrl.trim() };
+        if (state.bannerFormId) {
+          state.banners = state.banners.map(function (b) { return b.id === state.bannerFormId ? Object.assign({}, b, bannerData) : b; });
+        } else {
+          state.banners = state.banners.concat([Object.assign({ id: 'bn' + Date.now() }, bannerData)]);
+        }
+        state.adminTab = 'bannerList'; state.bannerFormId = null; state.bannerFormError = '';
+        break;
+      case 'adminTabCta': state.adminTab = 'cta'; break;
+      case 'adminTabArchive': state.adminTab = 'archive'; break;
+      case 'restoreArchiveItem':
+        var arcItem = state.archive.find(function (a) { return a.id === id; });
+        if (!arcItem) break;
+        if (arcItem.type === 'lawsuit') {
+          state.lawsuits = [arcItem.data].concat(state.lawsuits);
+        } else if (arcItem.type === 'popup') {
+          var restoredPopup = Object.assign({}, arcItem.data);
+          if (restoredPopup.end && !isNaN(new Date(restoredPopup.end).getTime()) && new Date(restoredPopup.end) < new Date()) {
+            restoredPopup.end = ''; // 이미 지난 종료 일시는 복원 시 초기화 — 관리자가 새 노출 기간을 다시 지정
+          }
+          state.popups = [restoredPopup].concat(state.popups);
+        } else if (arcItem.type === 'banner') {
+          state.banners = state.banners.concat([arcItem.data]);
+        }
+        state.archive = state.archive.filter(function (a) { return a.id !== id; });
+        break;
+      case 'addNotice':
+        state.noticeFormLawsuitId = id;
+        state.noticeFormTitle = '';
+        state.noticeFormCaseNumber = '';
+        state.noticeFormNewCaseNumber = '';
+        state.noticeFormError = '';
+        break;
+      case 'noticeFormCancel':
+        state.noticeFormLawsuitId = null;
+        state.noticeFormError = '';
+        break;
+      case 'noticeFormSubmit':
+        if (!state.noticeFormTitle.trim()) { state.noticeFormError = '공지 제목을 입력하세요.'; render(); return; }
+        var finalCaseNumber = state.noticeFormCaseNumber === '__new__' ? state.noticeFormNewCaseNumber.trim() : state.noticeFormCaseNumber;
+        var targetId = state.noticeFormLawsuitId;
+        state.lawsuits = state.lawsuits.map(function (l) {
+          if (l.id !== targetId) return l;
+          var newNotice = { title: state.noticeFormTitle.trim(), date: todayStamp(), isNew: true };
+          if (finalCaseNumber) newNotice.caseNumber = finalCaseNumber;
+          var updatedCaseNumbers = (l.caseNumbers || []).slice();
+          if (finalCaseNumber && updatedCaseNumbers.indexOf(finalCaseNumber) === -1) updatedCaseNumbers.push(finalCaseNumber);
+          return Object.assign({}, l, { notices: [newNotice].concat(l.notices), caseNumbers: updatedCaseNumbers });
+        });
+        state.noticeFormLawsuitId = null;
+        state.noticeFormTitle = ''; state.noticeFormCaseNumber = ''; state.noticeFormNewCaseNumber = ''; state.noticeFormError = '';
+        break;
+      case 'previewLawsuit':
+        state.screen = 'detail'; state.selectedId = id; state.detailTab = 'info'; state.faqOpenIndex = null;
+        state.detailNoticeFilter = '전체'; state.detailNoticeDropdownOpen = false;
+        break;
+      case 'removeLawsuit':
+        var delLs = state.lawsuits.find(function (l) { return l.id === id; });
+        if (delLs) {
+          archiveItem('lawsuit', '소송', delLs.title, delLs, '삭제');
+        }
+        state.lawsuits = state.lawsuits.filter(function (l) { return l.id !== id; });
+        break;
+      case 'toggleBold': state.formBold = !state.formBold; refocus = true; break;
+      case 'toggleItalic': state.formItalic = !state.formItalic; refocus = true; break;
+      case 'toggleUnderline': state.formUnderline = !state.formUnderline; refocus = true; break;
+      case 'toggleStrike': state.formStrike = !state.formStrike; refocus = true; break;
+      case 'setAlign': state.formAlign = value; refocus = true; break;
+      case 'pickColor': state.formColor = el.getAttribute('data-hex'); refocus = true; break;
+      case 'insertToken':
+        state.formContent += el.getAttribute('data-token');
+        refocus = true;
+        break;
+      case 'submitForm':
+        if (!state.formTitle.trim()) { state.formError = '소송명을 입력해 주세요.'; render(); return; }
+        if (!state.formStart || !state.formEnd) { state.formError = '게시 시작일과 종료일을 모두 입력해 주세요.'; render(); return; }
+        var newItem = {
+          id: 'ls' + Date.now(),
+          category: state.formCategory.trim() || '미분류',
+          status: state.formStatus,
+          stage: state.formStage,
+          image: state.formImage.trim(),
+          title: state.formTitle.trim(),
+          summary: state.formContent.trim().slice(0, 60) || '등록된 설명이 없습니다.',
+          startDate: state.formStart,
+          endDate: state.formEnd,
+          description: state.formContent.trim() || '(설명이 등록되지 않았습니다.)',
+          notices: [], faqs: []
+        };
+        state.lawsuits = [newItem].concat(state.lawsuits);
+        state.adminTab = 'list';
+        state.formTitle = ''; state.formCategory = '';
+        state.formStatus = '진행중'; state.formStage = 0; state.formImage = '';
+        state.formStart = ''; state.formEnd = ''; state.formContent = '';
+        state.formBold = false; state.formItalic = false; state.formUnderline = false; state.formStrike = false;
+        state.formAlign = 'left'; state.formColor = '#1C2733'; state.formFontSize = '중간'; state.formError = '';
+        break;
+      default: return;
+    }
+    render();
+    if (refocus) focusEditorEnd();
+  });
+
+  function readImageFile(fileInput, onDone) {
+    var file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () { onDone(reader.result); };
+    reader.readAsDataURL(file);
+  }
+
+  app.addEventListener('change', function (e) {
+    var df = e.target.getAttribute('data-field');
+    if (df === 'formImage' || df === 'popupFormImage' || df === 'bannerFormImage') { render(); return; }
+    var el = e.target.closest('[data-action]');
+    if (!el) return;
+    var action = el.getAttribute('data-action');
+    if (action === 'pickPopupImageFile') {
+      readImageFile(el, function (dataUrl) { state.popupFormImage = dataUrl; render(); });
+      return;
+    }
+    if (action === 'pickBannerImageFile') {
+      readImageFile(el, function (dataUrl) { state.bannerFormImage = dataUrl; render(); });
+      return;
+    }
+    if (action === 'changeStatus') {
+      var id = el.getAttribute('data-id');
+      state.lawsuits = state.lawsuits.map(function (l) { return l.id === id ? Object.assign({}, l, { status: el.value }) : l; });
+      render();
+    } else if (action === 'changeStage') {
+      var sid = el.getAttribute('data-id');
+      var sval = parseInt(el.value, 10);
+      state.lawsuits = state.lawsuits.map(function (l) { return l.id === sid ? Object.assign({}, l, { stage: sval }) : l; });
+      render();
+    } else if (action === 'setCurrentActor') {
+      state.currentActor = el.value;
+      render();
+    } else if (action === 'setFormStatus') {
+      state.formStatus = el.value;
+      render();
+    } else if (action === 'setFormStage') {
+      state.formStage = parseInt(el.value, 10);
+      render();
+    } else if (action === 'setFontSize') {
+      state.formFontSize = el.value;
+      render();
+    } else if (action === 'setNoticeFormCaseNumber') {
+      state.noticeFormCaseNumber = el.value;
+      render();
+    } else if (action === 'togglePopupFormPublished') {
+      state.popupFormPublished = el.checked;
+      render();
+    } else if (action === 'togglePopupFormHideOpt') {
+      state.popupFormAllowHideToday = el.checked;
+      render();
+    } else if (action === 'toggleBannerEnabled') {
+      state.bannerEnabled = el.checked;
+      render();
+    } else if (action === 'setBannerMaxCount') {
+      state.bannerMaxCount = parseInt(el.value, 10);
+      render();
+    } else if (action === 'toggleCtaEnabled') {
+      state.ctaEnabled = el.checked;
+      render();
+    } else if (action === 'setCtaOverride') {
+      state.ctaOverrideId = el.value || null;
+      render();
+    }
+  });
+
+  // 텍스트 입력은 렌더링 없이 상태만 갱신 (포커스 유지)
+  app.addEventListener('input', function (e) {
+    var field = e.target.getAttribute('data-field');
+    if (!field) return;
+    state[field] = e.target.value;
+    if (field === 'formTitle') state.formError = '';
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
