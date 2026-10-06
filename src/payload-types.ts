@@ -227,6 +227,10 @@ export interface Lawsuit {
    */
   deletedBy?: (number | null) | User;
   /**
+   * 작업 담당자를 지정합니다. 비어 있으면 목록에서 미배정으로 보입니다.
+   */
+  assignee?: (number | null) | User;
+  /**
    * 상태 변경이나 복원 사유를 기록합니다.
    */
   auditReason?: string | null;
@@ -320,6 +324,10 @@ export interface Notice {
    */
   deletedBy?: (number | null) | User;
   /**
+   * 작업 담당자를 지정합니다. 비어 있으면 목록에서 미배정으로 보입니다.
+   */
+  assignee?: (number | null) | User;
+  /**
    * 상태 변경이나 복원 사유를 기록합니다.
    */
   auditReason?: string | null;
@@ -356,6 +364,10 @@ export interface Faq {
    * 삭제를 실행한 계정(자동 기록)
    */
   deletedBy?: (number | null) | User;
+  /**
+   * 작업 담당자를 지정합니다. 비어 있으면 목록에서 미배정으로 보입니다.
+   */
+  assignee?: (number | null) | User;
   /**
    * 상태 변경이나 복원 사유를 기록합니다.
    */
@@ -710,6 +722,7 @@ export interface LawsuitsSelect<T extends boolean = true> {
   publishedAt?: T;
   deletedAt?: T;
   deletedBy?: T;
+  assignee?: T;
   auditReason?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -731,6 +744,7 @@ export interface NoticesSelect<T extends boolean = true> {
   publishedAt?: T;
   deletedAt?: T;
   deletedBy?: T;
+  assignee?: T;
   auditReason?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -750,6 +764,7 @@ export interface FaqsSelect<T extends boolean = true> {
   publishedAt?: T;
   deletedAt?: T;
   deletedBy?: T;
+  assignee?: T;
   auditReason?: T;
   updatedAt?: T;
   createdAt?: T;

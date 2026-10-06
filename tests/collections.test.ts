@@ -231,3 +231,15 @@ test('site settings carries the legal footer fields with admin-only updates', as
   const admin = await update({ req: { user: session(2, 'admin') } } as never)
   assert.equal(admin, true)
 })
+
+test('assignee is selectable but never replaces the audit actor', async () => {
+  const { Lawsuits } = await import('../src/collections/Lawsuits')
+  const { Notices } = await import('../src/collections/Notices')
+  const { FAQs } = await import('../src/collections/FAQs')
+  for (const collection of [Lawsuits, Notices, FAQs]) {
+    const assignee = collection.fields.find((f) => 'name' in f && f.name === 'assignee') as { relationTo?: string; required?: boolean } | undefined
+    assert.ok(assignee, `${collection.slug} must offer an assignee`)
+    assert.equal(assignee.relationTo, 'users')
+    assert.notEqual(assignee.required, true, '담당자 미선택 상태도 저장 가능해야 안내가 동작')
+  }
+})

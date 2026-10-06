@@ -44,6 +44,13 @@ export const FAQs: CollectionConfig = {
     },
     { name: 'publishedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
     ...deletedAtFields(),
+    {
+      name: 'assignee',
+      type: 'relationship',
+      relationTo: 'users',
+      label: '담당자 (선택)',
+      admin: { description: '작업 담당자를 지정합니다. 비어 있으면 목록에서 미배정으로 보입니다.' },
+    },
     { name: 'auditReason', type: 'textarea', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
   ],
 }
