@@ -15,6 +15,7 @@ export const editorExtensions = () => [
       openOnClick: false,
       autolink: true,
       protocols: ['http', 'https', 'mailto', 'tel'],
+      validate: (url) => Boolean(sanitizeHref(url)),
       HTMLAttributes: { rel: 'noopener noreferrer nofollow', target: '_blank' },
     },
   }),
@@ -164,6 +165,8 @@ export interface ContentDoc {
 }
 
 const EMPTY_DOC: ContentDoc = { type: 'doc', content: [{ type: 'paragraph' }] }
+
+export const emptyContentDoc = (): ContentDoc => structuredClone(EMPTY_DOC)
 
 export function sanitizeContentDoc(input: unknown): ContentDoc {
   if (!isObject(input) || input.type !== 'doc' || !Array.isArray(input.content)) {

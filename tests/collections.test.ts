@@ -28,6 +28,25 @@ test('lawsuit schema keeps its public status, recruitment status and stage indep
   assert.equal(field(Lawsuits, 'bodyMedia')?.hasMany, true)
 })
 
+test('rich content fields use the TipTap editor and sanitize JSON before storing', () => {
+  for (const [collection, name] of [
+    [Lawsuits, 'contentBlocks'],
+    [Notices, 'contentBlocks'],
+    [FAQs, 'answer'],
+  ] as const) {
+    const target = field(collection, name)
+    assert.ok(target, `${collection.slug}.${name} must exist`)
+    const components = (target.admin as { components?: { Field?: string } } | undefined)?.components
+    assert.match(String(components?.Field), /ContentDocField/, `${collection.slug}.${name} must use the TipTap editor field`)
+    const beforeChange = (target.hooks as { beforeChange?: ((args: { value: unknown }) => unknown)[] } | undefined)?.beforeChange
+    assert.ok(beforeChange?.length, `${collection.slug}.${name} must sanitize stored documents`)
+    const sanitized = beforeChange[0]({
+      value: { type: 'doc', content: [{ type: 'script', content: [{ type: 'text', text: 'alert(1)' }] }] },
+    })
+    assert.deepEqual(sanitized, { type: 'doc', content: [{ type: 'paragraph' }] })
+  }
+})
+
 test('notices and FAQs can relate to lawsuits and FAQs have stable ordering', () => {
   assert.equal(field(Notices, 'lawsuit')?.type, 'relationship')
   assert.equal(field(Notices, 'featuredImage')?.relationTo, 'media')

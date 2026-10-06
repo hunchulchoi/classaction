@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { canReadPublicOrAuthenticated, canWriteAuthenticated, denyAccess, canManageSensitiveContent, canUpdateContent } from '../policies/content-policies.mjs'
 import { recordContentAudit } from '../hooks/record-content-audit'
+import { contentDocField } from './fields/contentDoc'
 
 export const FAQs: CollectionConfig = {
   slug: 'faqs',
@@ -15,7 +16,7 @@ export const FAQs: CollectionConfig = {
   hooks: { afterChange: [recordContentAudit] },
   fields: [
     { name: 'question', type: 'text', required: true },
-    { name: 'answer', type: 'json', required: true },
+    contentDocField({ name: 'answer', label: '답변', required: true }),
     { name: 'bodyMedia', type: 'relationship', relationTo: 'media', hasMany: true },
     { name: 'lawsuit', type: 'relationship', relationTo: 'lawsuits', index: true },
     { name: 'sortOrder', type: 'number', required: true, defaultValue: 0, min: 0, index: true },

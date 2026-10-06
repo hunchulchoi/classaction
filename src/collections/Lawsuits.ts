@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { canReadPublicOrAuthenticated, canWriteAuthenticated, denyAccess, isAllowedStage, isAllowedWebURL, canManageSensitiveContent, canUpdateContent } from '../policies/content-policies.mjs'
 import { recordContentAudit } from '../hooks/record-content-audit'
+import { contentDocField } from './fields/contentDoc'
 
 export const Lawsuits: CollectionConfig = {
   slug: 'lawsuits',
@@ -45,7 +46,7 @@ export const Lawsuits: CollectionConfig = {
       defaultValue: 1,
       validate: (value: unknown) => isAllowedStage(value) || '진행 단계는 1부터 4까지의 정수여야 합니다.',
     },
-    { name: 'contentBlocks', type: 'json', defaultValue: [] },
+    contentDocField({ name: 'contentBlocks', label: '본문' }),
     {
       name: 'applicationUrl',
       type: 'text',

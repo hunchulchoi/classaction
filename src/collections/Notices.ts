@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { canReadPublicOrAuthenticated, canWriteAuthenticated, denyAccess, canManageSensitiveContent, canUpdateContent } from '../policies/content-policies.mjs'
 import { recordContentAudit } from '../hooks/record-content-audit'
+import { contentDocField } from './fields/contentDoc'
 
 export const Notices: CollectionConfig = {
   slug: 'notices',
@@ -18,7 +19,7 @@ export const Notices: CollectionConfig = {
     { name: 'featuredImage', type: 'relationship', relationTo: 'media' },
     { name: 'bodyMedia', type: 'relationship', relationTo: 'media', hasMany: true },
     { name: 'lawsuit', type: 'relationship', relationTo: 'lawsuits', index: true },
-    { name: 'contentBlocks', type: 'json', defaultValue: [] },
+    contentDocField({ name: 'contentBlocks', label: '본문' }),
     {
       name: 'publicationStatus',
       access: { create: canManageSensitiveContent, update: canManageSensitiveContent },
