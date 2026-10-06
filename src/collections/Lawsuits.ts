@@ -15,6 +15,11 @@ export const Lawsuits: CollectionConfig = {
     defaultColumns: ['title', 'category', 'recruitmentStatus', 'publicationStatus', 'updatedAt'],
     listSearchableFields: ['title', 'slug', 'summary'],
   },
+  versions: {
+    drafts: { autosave: { interval: 1000 }, validate: false },
+    maxPerDoc: 100,
+  },
+  lockDocuments: { duration: 300 },
   access: {
     read: canReadPublicOrAuthenticated,
     create: canWriteAuthenticated,

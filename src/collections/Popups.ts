@@ -7,6 +7,11 @@ import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
 export const Popups: CollectionConfig = {
   slug: 'popups',
   admin: { useAsTitle: 'title', defaultColumns: ['title', 'startAt', 'endAt', 'publicationStatus'] },
+  versions: {
+    drafts: { autosave: { interval: 1000 }, validate: false },
+    maxPerDoc: 100,
+  },
+  lockDocuments: { duration: 300 },
   access: {
     read: canReadPublicPopupsOrAuthenticated,
     create: canWriteAuthenticated,

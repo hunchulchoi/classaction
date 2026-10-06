@@ -8,6 +8,11 @@ export const Banners: CollectionConfig = {
   slug: 'banners',
   defaultSort: 'sortOrder',
   admin: { useAsTitle: 'title', defaultColumns: ['title', 'position', 'sortOrder', 'publicationStatus'] },
+  versions: {
+    drafts: { autosave: { interval: 1000 }, validate: false },
+    maxPerDoc: 100,
+  },
+  lockDocuments: { duration: 300 },
   access: {
     read: canReadPublicBannersOrAuthenticated,
     create: canWriteAuthenticated,

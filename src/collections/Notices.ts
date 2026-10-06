@@ -9,6 +9,11 @@ import { stampPublishedAt } from '../hooks/lawsuit-admin'
 export const Notices: CollectionConfig = {
   slug: 'notices',
   admin: { useAsTitle: 'title', defaultColumns: ['title', 'lawsuit', 'publicationStatus', 'updatedAt'] },
+  versions: {
+    drafts: { autosave: { interval: 1000 }, validate: false },
+    maxPerDoc: 100,
+  },
+  lockDocuments: { duration: 300 },
   access: {
     read: canReadPublicOrAuthenticated,
     create: canWriteAuthenticated,
