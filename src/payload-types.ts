@@ -373,6 +373,13 @@ export interface Popup {
   title: string;
   body?: string | null;
   image?: (number | null) | Media;
+  buttonLabel?: string | null;
+  buttonUrl?: string | null;
+  isActive?: boolean | null;
+  /**
+   * 작을수록 먼저 표시됩니다.
+   */
+  sortOrder?: number | null;
   startAt: string;
   endAt: string;
   publicationStatus: 'draft' | 'published' | 'private';
@@ -756,6 +763,10 @@ export interface PopupsSelect<T extends boolean = true> {
   title?: T;
   body?: T;
   image?: T;
+  buttonLabel?: T;
+  buttonUrl?: T;
+  isActive?: T;
+  sortOrder?: T;
   startAt?: T;
   endAt?: T;
   publicationStatus?: T;

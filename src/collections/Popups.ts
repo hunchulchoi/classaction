@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { canReadPublicPopupsOrAuthenticated, canWriteAuthenticated, denyAccess, isValidTimeWindow, canManageSensitiveContent, canUpdateContent } from '../policies/content-policies.mjs'
+import { canReadPublicPopupsOrAuthenticated, canWriteAuthenticated, denyAccess, isValidTimeWindow, isAllowedWebURL, canManageSensitiveContent, canUpdateContent } from '../policies/content-policies.mjs'
 import { recordContentAudit } from '../hooks/record-content-audit'
 import { deletedAtFields } from './fields/deletedAt'
 import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
@@ -23,6 +23,10 @@ export const Popups: CollectionConfig = {
     { name: 'title', type: 'text', required: true },
     { name: 'body', type: 'textarea' },
     { name: 'image', type: 'relationship', relationTo: 'media' },
+    { name: 'buttonLabel', type: 'text', label: '버튼 문구', defaultValue: '자세히 보기' },
+    { name: 'buttonUrl', type: 'text', label: '버튼 링크', validate: (value: unknown) => isAllowedWebURL(value) || '링크는 http 또는 https 주소여야 합니다.' },
+    { name: 'isActive', type: 'checkbox', label: '노출 활성', defaultValue: true, index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
+    { name: 'sortOrder', type: 'number', label: '우선순위', defaultValue: 0, index: true, admin: { description: '작을수록 먼저 표시됩니다.' } },
     {
       name: 'startAt',
       type: 'date',
