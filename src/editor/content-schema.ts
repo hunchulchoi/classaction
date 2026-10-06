@@ -1,14 +1,17 @@
 import StarterKit from '@tiptap/starter-kit'
+import type { AnyExtension } from '@tiptap/core'
 import { TextAlign } from '@tiptap/extension-text-align'
 import { Color, TextStyle } from '@tiptap/extension-text-style'
 import { Highlight } from '@tiptap/extension-highlight'
+import { PresetBlock } from './extensions/presetBlock'
+import { getBlockDefinition } from './blocks/registry'
 
 /**
  * TipTap 문서 스키마와 저장 데이터 정제 규칙.
  * 에디터(클라이언트)와 공개 렌더러(서버)가 같은 허용 목록을 공유한다.
  */
 
-export const editorExtensions = () => [
+export const editorExtensions = (options?: { presetBlock?: AnyExtension }) => [
   StarterKit.configure({
     heading: { levels: [2, 3, 4] },
     link: {
@@ -24,6 +27,7 @@ export const editorExtensions = () => [
   TextStyle,
   Color,
   Highlight.configure({ multicolor: true }),
+  options?.presetBlock ?? PresetBlock,
 ]
 
 const SAFE_LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:'])
@@ -70,7 +74,7 @@ const MARK_ATTR_SANITIZERS: Record<string, Record<string, AttrSanitizer>> = {
 }
 
 /** 블록 위치에 올 수 있는 노드. listItem은 목록 자식으로만 허용한다. */
-const BLOCK_NODES = new Set(['paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote', 'horizontalRule', 'codeBlock'])
+const BLOCK_NODES = new Set(['paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote', 'horizontalRule', 'codeBlock', 'presetBlock'])
 const INLINE_PARENTS = new Set(['paragraph', 'heading'])
 
 type Json = Record<string, unknown>
@@ -115,31 +119,58 @@ function sanitizeInline(node: unknown): Json | undefined {
   return clean
 }
 
-function sanitizeChildren(children: unknown, inline: boolean): Json[] {
+function sanitizeChildren(children: unknown, inline: boolean, seenBlockIds: Set<string>): Json[] {
   if (!Array.isArray(children)) return []
   return children
-    .map((child) => (inline ? sanitizeInline(child) : sanitizeBlock(child)))
+    .map((child) => (inline ? sanitizeInline(child) : sanitizeBlock(child, seenBlockIds)))
     .filter((child): child is Json => Boolean(child))
 }
 
-function sanitizeListItem(node: unknown): Json | undefined {
+function sanitizeListItem(node: unknown, seenBlockIds: Set<string>): Json | undefined {
   if (!isObject(node) || node.type !== 'listItem') return undefined
-  const children = sanitizeChildren(node.content, false)
+  const children = sanitizeChildren(node.content, false, seenBlockIds)
   if (!children.length || children[0].type !== 'paragraph') return undefined
   const clean: Json = { type: 'listItem', content: children }
   return clean
 }
 
-function sanitizeBlock(node: unknown): Json | undefined {
+const BLOCK_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const BLOCK_TYPE_PATTERN = /^[\w-]{1,40}$/
+
+function sanitizePresetBlock(node: Json, seenBlockIds: Set<string>): Json | undefined {
+  const attrs = isObject(node.attrs) ? node.attrs : {}
+  const blockType = attrs.blockType
+  if (typeof blockType !== 'string' || !BLOCK_TYPE_PATTERN.test(blockType)) return undefined
+
+  let blockId = typeof attrs.blockId === 'string' && BLOCK_ID_PATTERN.test(attrs.blockId) ? attrs.blockId : undefined
+  if (!blockId || seenBlockIds.has(blockId)) blockId = crypto.randomUUID()
+  seenBlockIds.add(blockId)
+
+  let data: Json = {}
+  let version = 0
+  try {
+    const def = getBlockDefinition(blockType)
+    version = def.version
+    data = def.sanitizeData(attrs.data)
+  } catch {
+    if (Number.isInteger(attrs.version) && (attrs.version as number) >= 1) version = attrs.version as number
+  }
+
+  return { type: 'presetBlock', attrs: { blockType, blockId, version, data } }
+}
+
+function sanitizeBlock(node: unknown, seenBlockIds: Set<string>): Json | undefined {
   if (!isObject(node) || typeof node.type !== 'string') return undefined
 
   if (!BLOCK_NODES.has(node.type)) return undefined
+
+  if (node.type === 'presetBlock') return sanitizePresetBlock(node, seenBlockIds)
 
   if (node.type === 'horizontalRule') return { type: 'horizontalRule' }
 
   if (node.type === 'bulletList' || node.type === 'orderedList') {
     const items = (Array.isArray(node.content) ? node.content : [])
-      .map(sanitizeListItem)
+      .map((child) => sanitizeListItem(child, seenBlockIds))
       .filter((child): child is Json => Boolean(child))
     if (!items.length) return undefined
     const clean: Json = { type: node.type, content: items }
@@ -149,7 +180,7 @@ function sanitizeBlock(node: unknown): Json | undefined {
   }
 
   if (node.type === 'codeBlock') {
-    const texts = sanitizeChildren(node.content, true)
+    const texts = sanitizeChildren(node.content, true, seenBlockIds)
       .filter((child) => child.type === 'text')
       .map(({ text }) => ({ type: 'text', text }))
     if (!texts.length) return undefined
@@ -165,14 +196,14 @@ function sanitizeBlock(node: unknown): Json | undefined {
   if (attrs) clean.attrs = attrs
 
   if (type === 'blockquote') {
-    const children = sanitizeChildren(node.content, false)
+    const children = sanitizeChildren(node.content, false, seenBlockIds)
     if (!children.length) return undefined
     clean.content = children
     return clean
   }
 
   if (INLINE_PARENTS.has(type)) {
-    const children = sanitizeChildren(node.content, true)
+    const children = sanitizeChildren(node.content, true, seenBlockIds)
     if (children.length) clean.content = children
     return clean
   }
@@ -193,8 +224,9 @@ export function sanitizeContentDoc(input: unknown): ContentDoc {
   if (!isObject(input) || input.type !== 'doc' || !Array.isArray(input.content)) {
     return structuredClone(EMPTY_DOC)
   }
+  const seenBlockIds = new Set<string>()
   const content = input.content
-    .map(sanitizeBlock)
+    .map((node) => sanitizeBlock(node, seenBlockIds))
     .filter((node): node is Json => Boolean(node))
   if (!content.length) return structuredClone(EMPTY_DOC)
   return { type: 'doc', content }

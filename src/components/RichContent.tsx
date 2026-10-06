@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { sanitizeContentDoc } from '../editor/content-schema'
+import { PresetBlockRenderer } from './blocks/PresetBlockRenderer'
 
 /**
  * TipTap 문서 JSON을 공개 화면용 React 트리로 렌더링한다.
@@ -91,6 +92,16 @@ function renderBlock(node: Json, key: number): ReactNode {
       return <blockquote key={key}>{renderChildren(node, false)}</blockquote>
     case 'horizontalRule':
       return <hr key={key} />
+    case 'presetBlock': {
+      const blockAttrs = node.attrs as Json | undefined
+      return (
+        <PresetBlockRenderer
+          key={key}
+          blockType={blockAttrs?.blockType as string}
+          data={(blockAttrs?.data as Json | undefined) ?? {}}
+        />
+      )
+    }
     case 'codeBlock':
       return (
         <pre key={key}>

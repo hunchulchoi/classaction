@@ -93,3 +93,39 @@ test('never emits event handlers or raw markup', () => {
 test('falls back to an empty document for invalid input', () => {
   assert.equal(render(null), '<div class="rich-content"></div>')
 })
+
+test('renders preset blocks per type and falls back for unknown types', () => {
+  const block = (blockType: string, data: Record<string, unknown>) => ({
+    type: 'presetBlock',
+    attrs: { blockType, blockId: crypto.randomUUID(), version: 1, data },
+  })
+  const html = render({
+    type: 'doc',
+    content: [
+      block('timeline', { steps: [{ date: '2026-01-15', title: '소장 접수', description: '서울중앙지법' }] }),
+      block('damageList', { leaked: ['이름', '휴대전화'], encrypted: ['계좌번호'] }),
+      block('feeStructure', { preset: 'free', items: [{ label: '착수금', value: '0원' }] }),
+      block('faqList', { items: [{ question: '비용은?', answer: '무료입니다' }] }),
+      block('notices', { caseNumber: '2026가합1234' }),
+      block('futureBlockType', { some: 'data' }),
+    ],
+  })
+  for (const fragment of [
+    'pb-timeline',
+    '2026-01-15',
+    '<strong>소장 접수</strong>',
+    'pb-damage-leaked',
+    '<li>휴대전화</li>',
+    'pb-damage-encrypted',
+    '참가비 0원 · 성공보수형',
+    '<dt>착수금</dt><dd>0원</dd>',
+    '<summary>비용은?</summary>',
+    '<p>무료입니다</p>',
+    '사건번호 <strong>2026가합1234</strong>',
+    'pb-unsupported',
+    'data-block-type="futureBlockType"',
+  ]) {
+    assert.ok(html.includes(fragment), `missing: ${fragment}\n${html}`)
+  }
+  assert.doesNotMatch(html, /some.*data.*data-block-type|on\w+=/i)
+})

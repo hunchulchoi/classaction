@@ -5,6 +5,8 @@ import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
 import type { Editor } from '@tiptap/core'
 import { editorExtensions, sanitizeContentDoc, sanitizeHref } from '../../editor/content-schema'
+import { PresetBlockWithView } from '../../editor/extensions/presetBlockView'
+import { getBlockDefinition, BLOCK_DEFINITIONS } from '../../editor/blocks/registry'
 
 type ToolbarButtonProps = {
   label: string
@@ -106,13 +108,42 @@ function Toolbar({ editor }: { editor: Editor }) {
       <span className="rte-sep" />
       <ToolbarButton label="취소" title="실행 취소" disabled={!state.canUndo} onClick={run(() => editor.chain().focus().undo().run())} />
       <ToolbarButton label="다시" title="다시 실행" disabled={!state.canRedo} onClick={run(() => editor.chain().focus().redo().run())} />
+      <span className="rte-sep" />
+      <select
+        className="rte-block-select"
+        aria-label="프리셋 블록 삽입"
+        value=""
+        onChange={(e) => {
+          const type = e.target.value
+          if (!type) return
+          const def = getBlockDefinition(type)
+          editor
+            .chain()
+            .focus()
+            .insertContent({
+              type: 'presetBlock',
+              attrs: { blockType: def.type, blockId: crypto.randomUUID(), version: def.version, data: def.defaultData() },
+            })
+            .run()
+          e.target.value = ''
+        }}
+      >
+        <option value="" disabled>
+          + 블록 삽입
+        </option>
+        {BLOCK_DEFINITIONS.map((def) => (
+          <option key={def.type} value={def.type}>
+            {def.label}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }
 
 export function RichTextEditor({ value, onChange }: { value: unknown; onChange: (doc: unknown) => void }) {
   const editor = useEditor({
-    extensions: editorExtensions(),
+    extensions: editorExtensions({ presetBlock: PresetBlockWithView }),
     content: sanitizeContentDoc(value),
     immediatelyRender: false,
     editorProps: {
