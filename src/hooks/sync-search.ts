@@ -8,31 +8,37 @@ const typeOf = (slug: string): 'lawsuit' | 'notice' | 'faq' | undefined =>
 const isPublic = (doc: { publicationStatus?: string; deletedAt?: string | null }): boolean =>
   doc.publicationStatus === 'published' && !doc.deletedAt
 
-const parentVisible = async (req: Parameters<CollectionAfterChangeHook>[0]['req'], doc: Record<string, unknown>): Promise<boolean> => {
+const loadParent = async (req: Parameters<CollectionAfterChangeHook>[0]['req'], doc: Record<string, unknown>) => {
   const parent = doc.lawsuit
-  if (parent == null) return true
+  if (parent == null) return undefined
   const parentId = typeof parent === 'object' ? (parent as { id?: number }).id : parent
   try {
-    const found = await req.payload.findByID({ collection: 'lawsuits', id: parentId as number, depth: 0, overrideAccess: true })
-    return isPublic(found as { publicationStatus?: string; deletedAt?: string | null })
+    return (await req.payload.findByID({ collection: 'lawsuits', id: parentId as number, depth: 0, overrideAccess: true })) as {
+      publicationStatus?: string
+      deletedAt?: string | null
+      slug?: string
+    }
   } catch {
-    return false
+    return undefined
   }
 }
 
 /**
- * 색인 동기화 (SEARCH-001): 발행+미삭제만 업서트, 그 외 전환은 제거.
- * 공지/FAQ는 부모 사건도 공개·미삭제여야 색인된다.
+ * 색인 동기화 (SEARCH-001): 발행본+미삭제만 업서트, 그 외 전환은 제거.
+ * - `doc._status === 'draft'`인 자동저장은 건너뛴다 — 기존 발행본 색인을 유지.
+ * - 공지/FAQ는 부모 사건도 공개·미삭제여야 하고 부모 slug로 공개 URL을 만든다.
  * 실패는 로그만 남긴다 — 검색 응답이 항상 PostgreSQL 공개 권한을 재검증해
  * 색인 지연/실패가 공개 누출로 이어지지 않는다.
  */
 export const syncSearchIndex: CollectionAfterChangeHook = async ({ doc, collection, req }) => {
   const type = typeOf(collection.slug)
-  if (!type) return doc
+  if (!type || (doc as { _status?: string })._status === 'draft') return doc
   try {
     await ensureSearchIndex()
-    if (isPublic(doc) && (await parentVisible(req, doc))) {
-      await indexSearchDoc(toSearchDoc(type, doc))
+    const parent = type === 'lawsuit' ? undefined : await loadParent(req, doc)
+    const parentOk = type === 'lawsuit' ? true : parent !== undefined ? isPublic(parent) : !doc.lawsuit
+    if (isPublic(doc) && parentOk) {
+      await indexSearchDoc(toSearchDoc(type, doc, parent))
     } else {
       await deleteSearchDoc(searchDocId(type, doc.id))
     }

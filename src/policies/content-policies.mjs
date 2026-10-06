@@ -39,12 +39,23 @@ export function publicBannerWhere() {
   return where
 }
 
+/**
+ * `?draft=true` 요청 여부. 미인증 요청에 초안 버전을 노출하지 않기 위해
+ * 공개 읽기 정책에서 반드시 차단한다.
+ * @param {import('payload').PayloadRequest} req
+ */
+export function isDraftRequest(req) {
+  const draft = req?.query?.draft
+  return draft === 'true' || draft === true || req?.draft === true
+}
+
 /** @param {import('payload').AccessArgs} args @returns {import('payload').AccessResult} */
 export function canReadPublicOrAuthenticated({ req }) {
   if (hasActiveSession(req.user) && req.user.role === 'admin') return true
   if (hasActiveSession(req.user) && req.user.role === 'editor') {
     return { deletedAt: { exists: false } }
   }
+  if (isDraftRequest(req)) return false
   return publicContentWhere()
 }
 
@@ -54,6 +65,7 @@ export function canReadPublicPopupsOrAuthenticated({ req }) {
   if (hasActiveSession(req.user) && req.user.role === 'editor') {
     return { deletedAt: { exists: false } }
   }
+  if (isDraftRequest(req)) return false
   return publicPopupWhere()
 }
 
@@ -63,6 +75,7 @@ export function canReadPublicBannersOrAuthenticated({ req }) {
   if (hasActiveSession(req.user) && req.user.role === 'editor') {
     return { deletedAt: { exists: false } }
   }
+  if (isDraftRequest(req)) return false
   return publicBannerWhere()
 }
 

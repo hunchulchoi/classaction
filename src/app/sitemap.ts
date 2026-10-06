@@ -3,7 +3,9 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { siteUrl } from '@/lawsuits/site'
 
-/** 공개·미삭제 콘텐츠만 sitemap에 싣는다 (SYS-301). */
+export const dynamic = 'force-dynamic'
+
+/** 공개·미삭제 콘텐츠만 sitemap에 싣는다 (SYS-301). 공지는 부모 사건도 공개여야 한다. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl()
   const payload = await getPayload({ config })
@@ -23,6 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       overrideAccess: true,
     }),
   ])
+  const publicLawsuitIds = new Set(lawsuits.docs.map((doc) => doc.id))
   return [
     { url: base, changeFrequency: 'daily', priority: 1 },
     { url: `${base}/search`, changeFrequency: 'weekly', priority: 0.4 },
@@ -32,11 +35,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
-    ...notices.docs.map((doc) => ({
-      url: `${base}/notices/${doc.slug}`,
-      lastModified: (doc.updatedAt as string) ?? undefined,
-      changeFrequency: 'weekly' as const,
-      priority: 0.5,
-    })),
+    ...notices.docs
+      .filter((doc) => publicLawsuitIds.has((doc as { lawsuit?: number }).lawsuit as number))
+      .map((doc) => ({
+        url: `${base}/notices/${doc.slug}`,
+        lastModified: (doc.updatedAt as string) ?? undefined,
+        changeFrequency: 'weekly' as const,
+        priority: 0.5,
+      })),
   ]
 }

@@ -60,3 +60,9 @@ export function buildSearchQuery(params: SearchParams): { query: object; sort?: 
     size: params.size,
   }
 }
+
+/** 응답용 요청: 오프셋은 실제 페이지 크기 기준, 수량은 size+1(hasNext 관측용). */
+export function searchRequest(params: SearchParams): { query: object; sort?: object[]; from: number; size: number } {
+  const { query, sort } = buildSearchQuery(params)
+  return { query, sort, from: (params.page - 1) * params.size, size: params.size + 1 }
+}

@@ -69,3 +69,40 @@ test('buildSearchQuery scopes to the nori fields and safe filters', () => {
   const latest = buildSearchQuery({ q: 'x', sort: 'latest', page: 1, size: 10 })
   assert.deepEqual(latest.sort, [{ publishedAt: 'desc' }])
 })
+
+test('extractText also indexes preset block data and select labels', async () => {
+  const { extractSearchBody } = await import('../src/search/extract')
+  const doc = {
+    summary: '손해배상 청구 요약',
+    contentBlocks: {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: '본문 문단' }] },
+        {
+          type: 'presetBlock',
+          attrs: {
+            blockType: 'timeline',
+            data: { steps: [{ date: '2026-10-01', title: '변론기일', description: '서울중앙지법' }] },
+          },
+        },
+      ],
+    },
+  }
+  const body = extractSearchBody(doc)
+  for (const needle of ['손해배상 청구 요약', '본문 문단', '변론기일', '서울중앙지법']) {
+    assert.match(body, new RegExp(needle), `missing ${needle}`)
+  }
+})
+
+test('searchRequest keeps the original page offset while probing size+1', async () => {
+  const { searchRequest } = await import('../src/search/query')
+  const req = searchRequest({ q: 'x', sort: 'relevance', page: 2, size: 10 })
+  assert.equal(req.from, 10, 'offset must use the real page size, not the probe size')
+  assert.equal(req.size, 11, 'probe fetches one extra hit for hasNext')
+})
+
+test('toSearchDoc resolves a numeric parent id into the parent slug', async () => {
+  const { toSearchDoc } = await import('../src/search/extract')
+  const doc = toSearchDoc('faq', { id: 3, question: '질문?', lawsuit: 7 }, { slug: 'coupang' })
+  assert.equal(doc.url, '/case/coupang#faq')
+})

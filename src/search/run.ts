@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 import { ensureSearchIndex, searchDocs, type SearchHit } from './index'
 import type { SearchDoc } from './extract'
 import type { SearchParams } from './query'
-import { buildSearchQuery } from './query'
+import { searchRequest } from './query'
 
 export interface SearchResultItem {
   id: string
@@ -71,15 +71,15 @@ const snippet = (body: string): string => {
  */
 export async function runSearch(payload: Payload, params: SearchParams): Promise<{ items: SearchResultItem[]; hasNext: boolean } | undefined> {
   await ensureSearchIndex()
-  const probe = { ...params, size: params.size + 1 }
-  const { query, sort, from } = buildSearchQuery(probe)
-  const found = await searchDocs({ query, sort, from, size: probe.size })
+  const { query, sort, from, size } = searchRequest(params)
+  const found = await searchDocs({ query, sort, from, size })
   if (!found) return undefined
 
   const hits = found.hits
   const ok = await revalidate(payload, hits)
-  const items = hits
-    .filter((hit) => ok.has(hit._id))
+  // 재검증 통과분만 페이지에 싣고, 다음 페이지는 검증된 잔여로 판정한다.
+  const validated = hits.filter((hit) => ok.has(hit._id))
+  const items = validated
     .slice(0, params.size)
     .map((hit) => ({
       id: hit._id,
@@ -89,5 +89,5 @@ export async function runSearch(payload: Payload, params: SearchParams): Promise
       url: hit._source.url,
       publishedAt: hit._source.publishedAt,
     }))
-  return { items, hasNext: hits.length > params.size }
+  return { items, hasNext: validated.length > params.size }
 }

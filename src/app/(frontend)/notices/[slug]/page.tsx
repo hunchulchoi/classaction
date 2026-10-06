@@ -14,9 +14,12 @@ interface NoticeDoc {
   slug: string
   caseNumber?: string
   contentBlocks?: unknown
-  lawsuit?: number | { slug?: string; title?: string }
+  lawsuit?: number | { slug?: string; title?: string; publicationStatus?: string; deletedAt?: string | null }
   publishedAt?: string
 }
+
+const parentPublic = (lawsuit: NoticeDoc['lawsuit']): boolean =>
+  typeof lawsuit === 'object' && lawsuit !== null && lawsuit.publicationStatus === 'published' && !lawsuit.deletedAt
 
 async function loadNotice(slug: string): Promise<NoticeDoc | undefined> {
   const payload = await getPayload({ config })
@@ -33,7 +36,10 @@ async function loadNotice(slug: string): Promise<NoticeDoc | undefined> {
     limit: 1,
     overrideAccess: true,
   })
-  return result.docs[0] as NoticeDoc | undefined
+  const doc = result.docs[0] as NoticeDoc | undefined
+  // 부모 사건이 비공개·삭제면 공지도 노출하지 않는다 (공지는 사건에 속한다).
+  if (doc && doc.lawsuit != null && !parentPublic(doc.lawsuit)) return undefined
+  return doc
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

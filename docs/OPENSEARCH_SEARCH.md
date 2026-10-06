@@ -76,3 +76,17 @@
 - `GET /api/search`(정적 라우트, Payload catch-all보다 우선)와 `/search` 페이지(검색어·유형 필터·페이지·오류/빈 상태).
 - 실검증: 쿠팡→사건+공지 히트, 유형 필터, 삭제→제외·복원→재노출.
 - 잔여: 부모 사건 상태 변경 시 자식 재색인(현재 자식 저장 시 재검사), 복수 팝업 순서와 마찬가지로 검색 UI 카테고리 필터, Nori 품질 검수.
+
+### 리뷰 반영 (2026-10-06, codex)
+
+- 초안 색인 차단: `syncSearchIndex`가 `doc._status === 'draft'` 저장을 건너뛰어 발행본 색인 유지.
+- 발행본 기준 본문: `extractSearchBody`가 요약+TipTap 텍스트+프리셋 블록 공개 데이터(select는 라벨)까지 추출.
+- 페이지 오프셋: `searchRequest`가 실제 size로 from을 계산하고 size+1만 관측 — 페이지 경계 누락·hasNext 오판정 수정(재검증 후 잔여 기준).
+- FAQ URL: 숫자 부모 ID는 저장 시 부모 문서 slug 조회로 `/case/{slug}#faq` 생성.
+- 공지 상세+sitemap: 부모 사건이 발행·미삭제인지 검증(부모 비공개 시 공지 404/제외).
+- sitemap `force-dynamic`으로 발행/삭제 즉시 반영.
+
+### 익명 초안 유출 차단 (리뷰 P1)
+
+- `canReadPublicOrAuthenticated/Popups/Banners`가 미인증 `?draft=true` 요청을 false로 거부.
+- 실검증: 익명 `/api/lawsuits/7?draft=true` → 403, 일반 조회 정상.
