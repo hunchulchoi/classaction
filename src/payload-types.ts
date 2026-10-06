@@ -177,15 +177,26 @@ export interface User {
 export interface Lawsuit {
   id: number;
   title: string;
+  /**
+   * /case/[주소] 형태로 공개됩니다. 예: coupang-privacy-2026
+   */
   slug: string;
+  category: 'securities' | 'derivative' | 'consumer' | 'privacy' | 'etc';
   summary?: string | null;
   /**
    * 대표 이미지는 1200×630 비율을 권장합니다.
    */
   featuredImage?: (number | null) | Media;
   bodyMedia?: (number | Media)[] | null;
+  recruitmentStart?: string | null;
+  /**
+   * 입력한 시각 정각부터 모집이 마감됩니다. 날짜만 입력하면 다음 날 0시부터 마감입니다.
+   */
   recruitmentDeadline?: string | null;
   recruitmentStatus: 'recruiting' | 'recruitmentClosed' | 'inProgress' | 'concluded';
+  /**
+   * 1 원고 모집 · 2 모집 마감 · 3 소송 진행 · 4 판결
+   */
   stage: number;
   contentBlocks?:
     | {
@@ -198,8 +209,14 @@ export interface Lawsuit {
     | null;
   applicationUrl?: string | null;
   showCTA?: boolean | null;
+  /**
+   * 클수록 상단 CTA 후보가 됩니다.
+   */
   ctaPriority?: number | null;
   publicationStatus: 'draft' | 'published' | 'private';
+  /**
+   * 첫 발행 시각이 자동 기록됩니다.
+   */
   publishedAt?: string | null;
   /**
    * 삭제 즉시 공개 대상에서 제외되고, 비우면 복원됩니다.
@@ -661,9 +678,11 @@ export interface UsersSelect<T extends boolean = true> {
 export interface LawsuitsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
+  category?: T;
   summary?: T;
   featuredImage?: T;
   bodyMedia?: T;
+  recruitmentStart?: T;
   recruitmentDeadline?: T;
   recruitmentStatus?: T;
   stage?: T;

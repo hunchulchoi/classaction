@@ -4,6 +4,7 @@ import * as migration_20261006_100246 from './20261006_100246';
 import * as migration_20261006_101241 from './20261006_101241';
 import * as migration_20261006_123658_add_jobs_queue from './20261006_123658_add_jobs_queue';
 import * as migration_20261006_124435_add_deleted_by from './20261006_124435_add_deleted_by';
+import * as migration_20261006_125014_add_lawsuit_category_period from './20261006_125014_add_lawsuit_category_period';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261006_124435_add_deleted_by.up,
     down: migration_20261006_124435_add_deleted_by.down,
-    name: '20261006_124435_add_deleted_by'
+    name: '20261006_124435_add_deleted_by',
+  },
+  {
+    up: migration_20261006_125014_add_lawsuit_category_period.up,
+    down: migration_20261006_125014_add_lawsuit_category_period.down,
+    name: '20261006_125014_add_lawsuit_category_period'
   },
 ];

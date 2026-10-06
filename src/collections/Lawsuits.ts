@@ -2,34 +2,87 @@ import type { CollectionConfig } from 'payload'
 import { canReadPublicOrAuthenticated, canWriteAuthenticated, denyAccess, isAllowedStage, isAllowedWebURL, canManageSensitiveContent, canUpdateContent } from '../policies/content-policies.mjs'
 import { recordContentAudit } from '../hooks/record-content-audit'
 import { applyEffectiveRecruitmentStatus } from '../hooks/apply-effective-recruitment'
+import { ensureUniqueSlug, stampPublishedAt } from '../hooks/lawsuit-admin'
 import { contentDocField } from './fields/contentDoc'
 import { deletedAtFields } from './fields/deletedAt'
 import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
 
 export const Lawsuits: CollectionConfig = {
   slug: 'lawsuits',
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'recruitmentStatus', 'publicationStatus', 'updatedAt'] },
+  labels: { singular: '사건', plural: '사건' },
+  admin: {
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'category', 'recruitmentStatus', 'publicationStatus', 'updatedAt'],
+    listSearchableFields: ['title', 'slug', 'summary'],
+  },
   access: {
     read: canReadPublicOrAuthenticated,
     create: canWriteAuthenticated,
     update: canUpdateContent,
     delete: denyAccess,
   },
-  hooks: { beforeChange: [syncDeletedBy, validateRestore], afterRead: [applyEffectiveRecruitmentStatus], afterChange: [recordContentAudit] },
+  hooks: {
+    beforeValidate: [ensureUniqueSlug],
+    beforeChange: [stampPublishedAt, syncDeletedBy, validateRestore],
+    afterRead: [applyEffectiveRecruitmentStatus],
+    afterChange: [recordContentAudit],
+  },
   fields: [
-    { name: 'title', type: 'text', required: true, index: true },
-    { name: 'slug', type: 'text', required: true, unique: true, index: true },
-    { name: 'summary', type: 'textarea' },
-    { name: 'featuredImage', type: 'relationship', relationTo: 'media', admin: { description: '대표 이미지는 1200×630 비율을 권장합니다.' } },
-    { name: 'bodyMedia', type: 'relationship', relationTo: 'media', hasMany: true },
+    { name: 'title', type: 'text', label: '사건 제목', required: true, index: true },
+    {
+      name: 'slug',
+      type: 'text',
+      label: '공개 주소 (slug)',
+      required: true,
+      unique: true,
+      index: true,
+      validate: (value: unknown) =>
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(value ?? '')) || '공개 주소는 영문 소문자·숫자·하이픈(-)만 사용할 수 있습니다.',
+      admin: { description: '/case/[주소] 형태로 공개됩니다. 예: coupang-privacy-2026' },
+    },
+    {
+      name: 'category',
+      type: 'select',
+      label: '사건 유형',
+      required: true,
+      index: true,
+      options: [
+        { label: '증권관련집단소송', value: 'securities' },
+        { label: '주주대표소송', value: 'derivative' },
+        { label: '소비자', value: 'consumer' },
+        { label: '개인정보', value: 'privacy' },
+        { label: '기타', value: 'etc' },
+      ],
+    },
+    { name: 'summary', type: 'textarea', label: '한 줄 요약' },
+    { name: 'featuredImage', type: 'relationship', label: '대표 이미지', relationTo: 'media', admin: { description: '대표 이미지는 1200×630 비율을 권장합니다.' } },
+    { name: 'bodyMedia', type: 'relationship', label: '본문 미디어', relationTo: 'media', hasMany: true },
+    {
+      name: 'recruitmentStart',
+      type: 'date',
+      label: '모집 시작일',
+      admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'yyyy-MM-dd HH:mm' } },
+    },
     {
       name: 'recruitmentDeadline',
       type: 'date',
-      admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'yyyy-MM-dd HH:mm' } },
+      label: '모집 마감일',
+      admin: {
+        date: { pickerAppearance: 'dayAndTime', displayFormat: 'yyyy-MM-dd HH:mm' },
+        description: '입력한 시각 정각부터 모집이 마감됩니다. 날짜만 입력하면 다음 날 0시부터 마감입니다.',
+      },
+      validate: (value: unknown, { data }: { data?: Record<string, unknown> }) => {
+        const start = data?.recruitmentStart ? new Date(data.recruitmentStart as string) : undefined
+        if (value && start && start.getTime() > new Date(value as string).getTime()) {
+          return '모집 시작일이 마감일보다 늦을 수 없습니다.'
+        }
+        return true
+      },
     },
     {
       name: 'recruitmentStatus',
       type: 'select',
+      label: '모집 상태',
       required: true,
       defaultValue: 'recruiting',
       options: [
@@ -43,24 +96,28 @@ export const Lawsuits: CollectionConfig = {
     {
       name: 'stage',
       type: 'number',
+      label: '진행 단계',
       required: true,
       min: 1,
       max: 4,
       defaultValue: 1,
+      admin: { description: '1 원고 모집 · 2 모집 마감 · 3 소송 진행 · 4 판결' },
       validate: (value: unknown) => isAllowedStage(value) || '진행 단계는 1부터 4까지의 정수여야 합니다.',
     },
     contentDocField({ name: 'contentBlocks', label: '본문' }),
     {
       name: 'applicationUrl',
       type: 'text',
+      label: '신청 URL',
       validate: (value: unknown) => isAllowedWebURL(value) || '신청 URL은 http 또는 https 주소여야 합니다.',
     },
-    { name: 'showCTA', type: 'checkbox', defaultValue: true },
-    { name: 'ctaPriority', type: 'number', defaultValue: 0, min: 0 },
+    { name: 'showCTA', type: 'checkbox', label: '신청 버튼 노출', defaultValue: true },
+    { name: 'ctaPriority', type: 'number', label: 'CTA 우선순위', defaultValue: 0, min: 0, admin: { description: '클수록 상단 CTA 후보가 됩니다.' } },
     {
       name: 'publicationStatus',
       access: { create: canManageSensitiveContent, update: canManageSensitiveContent },
       type: 'select',
+      label: '게시 상태',
       required: true,
       defaultValue: 'draft',
       options: [
@@ -70,8 +127,8 @@ export const Lawsuits: CollectionConfig = {
       ],
       index: true,
     },
-    { name: 'publishedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
+    { name: 'publishedAt', type: 'date', label: '발행 시각', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { readOnly: true, description: '첫 발행 시각이 자동 기록됩니다.' } },
     ...deletedAtFields(),
-    { name: 'auditReason', type: 'textarea', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
+    { name: 'auditReason', type: 'textarea', label: '변경 사유', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
   ],
 }
