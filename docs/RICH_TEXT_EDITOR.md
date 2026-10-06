@@ -1,0 +1,34 @@
+# 리치 텍스트 에디터 코어 (CMS-101)
+
+작성일: 2026-10-06 · 이슈: WK158838-1 [CMS-101]
+
+## 결정
+
+- 본문 편집은 TipTap(ProseMirror) 문서 JSON을 `contentBlocks`/`answer` JSON 필드에 저장한다. 관리자 화면은 커스텀 필드 `ContentDocField`(`@/components/fields/ContentDocField`)로 TipTap 에디터를 제공한다.
+- 에디터와 공개 렌더러가 하나의 허용 스키마(`src/editor/content-schema.ts`)를 공유한다. 저장 데이터는 `beforeChange` 훅으로 매번 정제해 REST/로컬 API 경유의 임의 JSON도 허용 목록으로 정규화한다.
+- 공개 렌더러 `src/components/RichContent.tsx`는 정제된 JSON을 React 요소로 직접 변환한다. HTML 문자열을 거치지 않아 이벤트 속성·스크립트·javascript 링크 주입이 구조적으로 불가능하다.
+
+## 허용 스키마
+
+- 노드: `paragraph`, `heading`(2–4), `bulletList`, `orderedList`, `listItem`, `blockquote`, `horizontalRule`, `codeBlock`, `text`, `hardBreak`
+- 마크: `bold`, `italic`, `underline`, `strike`, `code`, `link`, `textStyle.color`, `highlight`
+- 속성: `textAlign`(left/center/right/justify), `heading.level`(2–4), `orderedList.start`(1 이상 정수), `codeBlock.language`, `link.href/target/rel`, `color`/`highlight.color`(#RGB·#RRGGBB)
+- 링크는 `http:`, `https:`, `mailto:`, `tel:`만 허용하고 나머지는 마크를 제거한다. 색상 표현식·제어문자·알 수 없는 노드/마크는 버린다. 유효하지 않은 level의 heading은 paragraph로 내린다.
+
+## 에디터 구성 (`src/components/editor/RichTextEditor.tsx`)
+
+- StarterKit(굵게/기울임/밑줄/취소선/헤딩/목록/인용/코드/실행취소·다시실행/TrailingNode 포함) + TextAlign + TextStyle/Color + Highlight. 링크 autolink·validate에도 `sanitizeHref`를 사용한다.
+- 상시 툴바 + 선택 영역 BubbleMenu. 링크는 프롬프트 입력 후 허용 프로토콜만 적용한다. 한국어 IME와 붙여넣기 정규화는 ProseMirror 스키마가 처리한다.
+- 저장→재열기는 Payload가 JSON을 그대로 round-trip하며, 정제 결과는 실제 TipTap 스키마(`getSchema` + `node.check()`)로 검증해 에디터-렌더러 불일치를 방지한다.
+
+## 남은 연동
+
+- `/` 슬래시 커맨드와 소송 전용 프리셋 블록(타임라인·유출정보·비용·FAQ)은 CMS-102 이후 범위다.
+- 미리보기-공개 화면 동시 렌더링은 CMS-103, 본문 인라인 이미지 삽입은 미디어 관계 API와 함께 후속 작업이다.
+
+## 검증 상태
+
+- `tests/content-schema.test.ts`: 허용/위험 링크 프로토콜, 미지원 노드·마크·속성 제거, heading 레벨 정규화, 정제 결과의 실제 TipTap 스키마 적합성.
+- `tests/rich-content.test.ts`: 서버 렌더 출력의 구조·마크·링크 rel/target, 스크립트·이벤트 속성 미출력, 무효 입력의 빈 렌더.
+- `tests/collections.test.ts`: 세 컬렉션 필드의 에디터 컴포넌트 연결과 `beforeChange` 정제.
+- `npm test` 36개, typecheck, lint, build 통과.
