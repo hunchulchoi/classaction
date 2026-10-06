@@ -63,14 +63,16 @@ test('renders safe links with rel/target and drops unsafe hrefs', () => {
       {
         type: 'paragraph',
         content: [
-          { type: 'text', text: '안전 링크', marks: [{ type: 'link', attrs: { href: 'https://example.com/a', target: '_blank', rel: 'noopener' } }] },
+          { type: 'text', text: '안전 링크', marks: [{ type: 'link', attrs: { href: 'https://example.com/a', target: '_self', rel: 'opener' } }] },
           { type: 'text', text: '위험 링크', marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }] },
         ],
       },
     ],
   })
-  assert.match(html, /<a href="https:\/\/example\.com\/a"[^>]*rel="noopener[^"]*"[^>]*>안전 링크<\/a>/)
+  assert.match(html, /<a href="https:\/\/example\.com\/a"[^>]*>안전 링크<\/a>/)
   assert.match(html, /target="_blank"/)
+  assert.match(html, /rel="noopener noreferrer"/)
+  assert.doesNotMatch(html, /"opener"|"_self"/, 'stored link attrs cannot weaken rel/target')
   assert.doesNotMatch(html, /javascript:/)
   assert.ok(html.includes('위험 링크'), 'text remains even when the link is stripped')
 })

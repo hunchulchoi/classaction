@@ -4,6 +4,8 @@ import { getSchema } from '@tiptap/core'
 import { Node as PMNode } from '@tiptap/pm/model'
 import { editorExtensions, sanitizeContentDoc, sanitizeHref } from '../src/editor/content-schema'
 
+type Json = Record<string, unknown>
+
 test('sanitizeHref allows only safe link protocols', () => {
   assert.equal(sanitizeHref('https://example.com/case'), 'https://example.com/case')
   assert.equal(sanitizeHref('http://example.com'), 'http://example.com/')
@@ -35,7 +37,7 @@ test('sanitizeContentDoc keeps allowed formatting and round-trips through the ed
             text: '손해배상 청구',
             marks: [
               { type: 'bold' },
-              { type: 'link', attrs: { href: 'https://example.com/apply', target: '_blank' } },
+              { type: 'link', attrs: { href: 'https://example.com/apply' } },
               { type: 'textStyle', attrs: { color: '#d4380d' } },
             ],
           },
@@ -123,4 +125,65 @@ test('sanitizeContentDoc normalizes invalid structures', () => {
   assert.doesNotMatch(json, /expression\(/)
   assert.match(json, /#fff/)
   assert.equal((sanitized.content as { type: string }[]).every((node) => node.type !== 'text'), true, 'bare text cannot sit at doc level')
+})
+
+test('sanitizeContentDoc enforces TipTap structural rules', () => {
+  const sanitized = sanitizeContentDoc({
+    type: 'doc',
+    content: [
+      { type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'orphan item' }] }] },
+      { type: 'blockquote', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }] }] },
+      { type: 'horizontalRule', content: [{ type: 'text', text: 'illegal child' }] },
+      {
+        type: 'bulletList',
+        content: [
+          { type: 'listItem', content: [{ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'first child must be paragraph' }] }] },
+          { type: 'listItem', content: [] },
+          { type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'ok' }] }] },
+        ],
+      },
+      { type: 'codeBlock', content: [{ type: 'text', text: 'marked', marks: [{ type: 'bold' }] }, { type: 'text', text: '' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: '' }, { type: 'text', text: 'kept' }] },
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'proto', marks: [{ type: 'constructor' }, { type: 'toString' }, { type: '__proto__' }] }],
+      },
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'link', marks: [{ type: 'link', attrs: { href: 'https://a.example', rel: 'opener', target: '_self' } }] },
+          { type: 'text', text: 'hl', marks: [{ type: 'highlight', attrs: { color: '#fff', multicolor: true } }] },
+          { type: 'text', text: 'rgb', marks: [{ type: 'textStyle', attrs: { color: 'rgb(1, 2, 3)' } }] },
+        ],
+      },
+    ],
+  })
+  const schema = getSchema(editorExtensions())
+  const node = PMNode.fromJSON(schema, sanitized)
+  assert.doesNotThrow(() => node.check(), 'sanitized output must always satisfy the TipTap schema')
+  const json = JSON.stringify(sanitized)
+  assert.doesNotMatch(json, /orphan item/, 'top-level listItem is dropped')
+  assert.doesNotMatch(json, /illegal child/, 'horizontalRule cannot hold children')
+  assert.doesNotMatch(json, /first child must be paragraph/, 'listItem requires a paragraph first child')
+  assert.equal(
+    (sanitized.content as { type: string }[]).find((n) => n.type === 'blockquote'),
+    undefined,
+    'blockquote becomes empty after illegal child removal and is dropped',
+  )
+  const list = (sanitized.content as Json[]).find((n) => n.type === 'bulletList') as Json
+  assert.equal((list.content as Json[]).length, 1, 'only the valid listItem survives')
+  const code = (sanitized.content as Json[]).find((n) => n.type === 'codeBlock') as Json
+  assert.deepEqual(code.content, [{ type: 'text', text: 'marked' }], 'codeBlock strips marks and empty text')
+  assert.doesNotMatch(json, /"type":"constructor"|"type":"toString"|"type":"__proto__"/, 'prototype names cannot bypass the mark allowlist')
+  assert.doesNotMatch(json, /opener|_self/, 'link rel/target is not attacker-controlled')
+  assert.equal(
+    ((sanitized.content as Json[])[3] as Json).type,
+    'paragraph',
+  )
+  const linkMark = (((sanitized.content as Json[]).at(-1) as Json).content as Json[])[0].marks as Json[]
+  assert.deepEqual(linkMark, [{ type: 'link', attrs: { href: 'https://a.example/' } }])
+  const hlMark = (((sanitized.content as Json[]).at(-1) as Json).content as Json[])[1].marks as Json[]
+  assert.deepEqual(hlMark, [{ type: 'highlight', attrs: { color: '#fff' } }], 'multicolor is an editor option, not stored data')
+  const rgbMark = (((sanitized.content as Json[]).at(-1) as Json).content as Json[])[2].marks as Json[]
+  assert.deepEqual(rgbMark, [{ type: 'textStyle', attrs: { color: 'rgb(1, 2, 3)' } }], 'rgb() colors survive')
 })

@@ -44,6 +44,9 @@ test('rich content fields use the TipTap editor and sanitize JSON before storing
       value: { type: 'doc', content: [{ type: 'script', content: [{ type: 'text', text: 'alert(1)' }] }] },
     })
     assert.deepEqual(sanitized, { type: 'doc', content: [{ type: 'paragraph' }] })
+    const legacy = [{ type: 'legacy-block', text: 'preserve me' }]
+    assert.equal(beforeChange[0]({ value: legacy }), legacy, 'non-document JSON must pass through untouched')
+    assert.equal(beforeChange[0]({ value: 'plain string' }), 'plain string')
   }
 })
 

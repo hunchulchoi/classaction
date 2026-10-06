@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
 import type { Editor } from '@tiptap/core'
@@ -47,6 +47,12 @@ function Toolbar({ editor }: { editor: Editor }) {
       blockquote: ctx.editor.isActive('blockquote'),
       link: ctx.editor.isActive('link'),
       highlight: ctx.editor.isActive('highlight'),
+      color: /^#[0-9a-fA-F]{6}$/.test(ctx.editor.getAttributes('textStyle').color as string)
+        ? (ctx.editor.getAttributes('textStyle').color as string)
+        : '#111111',
+      highlightColor: /^#[0-9a-fA-F]{6}$/.test(ctx.editor.getAttributes('highlight').color as string)
+        ? (ctx.editor.getAttributes('highlight').color as string)
+        : '#ffe58f',
       align: (['left', 'center', 'right', 'justify'] as const).find((v) => ctx.editor.isActive({ textAlign: v })) ?? 'left',
       canUndo: ctx.editor.can().undo(),
       canRedo: ctx.editor.can().redo(),
@@ -91,10 +97,10 @@ function Toolbar({ editor }: { editor: Editor }) {
       <span className="rte-sep" />
       <ToolbarButton label="링크" title={state.link ? '링크 수정/해제' : '링크'} active={state.link} onClick={setLink} />
       <label className="rte-color" title="글자색">
-        <input type="color" defaultValue="#111111" onChange={(e) => editor.chain().focus().setColor(e.target.value).run()} />
+        <input type="color" value={state.color} onChange={(e) => editor.chain().focus().setColor(e.target.value).run()} />
       </label>
       <label className="rte-color" title="배경 강조">
-        <input type="color" defaultValue="#ffe58f" onChange={(e) => editor.chain().focus().setHighlight({ color: e.target.value }).run()} />
+        <input type="color" value={state.highlightColor} onChange={(e) => editor.chain().focus().setHighlight({ color: e.target.value }).run()} />
       </label>
       <ToolbarButton label="지움" title="색상·강조 해제" active={false} onClick={run(() => editor.chain().focus().unsetHighlight().unsetColor().run())} />
       <span className="rte-sep" />
@@ -114,6 +120,14 @@ export function RichTextEditor({ value, onChange }: { value: unknown; onChange: 
     },
     onUpdate: ({ editor }) => onChange(editor.getJSON()),
   })
+
+  useEffect(() => {
+    if (!editor) return
+    const next = sanitizeContentDoc(value)
+    if (JSON.stringify(sanitizeContentDoc(editor.getJSON())) !== JSON.stringify(next)) {
+      editor.commands.setContent(next, { emitUpdate: false })
+    }
+  }, [editor, value])
 
   if (!editor) return <div className="rte-root rte-root--loading" />
 

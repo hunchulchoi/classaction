@@ -12,13 +12,15 @@
 
 - 노드: `paragraph`, `heading`(2–4), `bulletList`, `orderedList`, `listItem`, `blockquote`, `horizontalRule`, `codeBlock`, `text`, `hardBreak`
 - 마크: `bold`, `italic`, `underline`, `strike`, `code`, `link`, `textStyle.color`, `highlight`
-- 속성: `textAlign`(left/center/right/justify), `heading.level`(2–4), `orderedList.start`(1 이상 정수), `codeBlock.language`, `link.href/target/rel`, `color`/`highlight.color`(#RGB·#RRGGBB)
-- 링크는 `http:`, `https:`, `mailto:`, `tel:`만 허용하고 나머지는 마크를 제거한다. 색상 표현식·제어문자·알 수 없는 노드/마크는 버린다. 유효하지 않은 level의 heading은 paragraph로 내린다.
+- 속성: `textAlign`(left/center/right/justify), `heading.level`(2–4), `orderedList.start`(1 이상 정수), `codeBlock.language`, `link.href`, `color`/`highlight.color`(#RGB·#RRGGBB·rgb()/rgba())
+- 링크는 `http:`, `https:`, `mailto:`, `tel:`만 허용하고 나머지는 마크를 제거한다. 저장 데이터에는 href만 남기고 렌더러가 `target="_blank" rel="noopener noreferrer"`를 항상 강제한다. 색상 표현식·제어문자·알 수 없는 노드/마크는 버린다. 유효하지 않은 level의 heading은 paragraph로 내린다.
+- 구조 규칙도 TipTap 스키마와 동일하게 강제한다: listItem은 목록 안에서만, 첫 자식은 paragraph, horizontalRule은 자식 없음, codeBlock은 마크 없는 텍스트만, 빈 텍스트·빈 목록/인용/코드블록은 제거한다.
+- `beforeChange` 훅은 `type: 'doc'`인 값만 정제한다. doc이 아닌 기존 데이터는 무관한 필드 저장으로 지워지지 않게 그대로 둔다.
 
 ## 에디터 구성 (`src/components/editor/RichTextEditor.tsx`)
 
-- StarterKit(굵게/기울임/밑줄/취소선/헤딩/목록/인용/코드/실행취소·다시실행/TrailingNode 포함) + TextAlign + TextStyle/Color + Highlight. 링크 autolink·validate에도 `sanitizeHref`를 사용한다.
-- 상시 툴바 + 선택 영역 BubbleMenu. 링크는 프롬프트 입력 후 허용 프로토콜만 적용한다. 한국어 IME와 붙여넣기 정규화는 ProseMirror 스키마가 처리한다.
+- StarterKit(굵게/기울임/밑줄/취소선/헤딩/목록/인용/코드/실행취소·다시실행/TrailingNode 포함) + TextAlign + TextStyle/Color + Highlight. 링크 `isAllowedUri`·`shouldAutoLink`에도 `sanitizeHref`를 적용해 붙여넣기/autolink도 같은 정책을 쓴다.
+- 상시 툴바 + 선택 영역 BubbleMenu. 링크는 프롬프트 입력 후 허용 프로토콜만 적용한다. 한국어 IME와 붙여넣기 정규화는 ProseMirror 스키마가 처리한다. 폼 값이 외부에서 바뀌면(버전 복원 등) 에디터 문서도 동기화한다.
 - 저장→재열기는 Payload가 JSON을 그대로 round-trip하며, 정제 결과는 실제 TipTap 스키마(`getSchema` + `node.check()`)로 검증해 에디터-렌더러 불일치를 방지한다.
 
 ## 남은 연동

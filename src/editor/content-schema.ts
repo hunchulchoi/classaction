@@ -14,8 +14,9 @@ export const editorExtensions = () => [
     link: {
       openOnClick: false,
       autolink: true,
-      protocols: ['http', 'https', 'mailto', 'tel'],
-      validate: (url) => Boolean(sanitizeHref(url)),
+      linkOnPaste: true,
+      isAllowedUri: (url) => Boolean(sanitizeHref(url)),
+      shouldAutoLink: (url) => Boolean(sanitizeHref(url)),
       HTMLAttributes: { rel: 'noopener noreferrer nofollow', target: '_blank' },
     },
   }),
@@ -28,7 +29,7 @@ export const editorExtensions = () => [
 const SAFE_LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:'])
 const TEXT_ALIGN_VALUES = new Set(['left', 'center', 'right', 'justify'])
 const HEADING_LEVELS = new Set([2, 3, 4])
-const COLOR_PATTERN = /^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$/
+const COLOR_PATTERN = /^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3,4})?$|^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*(?:0|1|0?\.\d+)\s*)?\)$/
 
 export function sanitizeHref(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined
@@ -46,12 +47,6 @@ type AttrSanitizer = (value: unknown) => unknown
 
 const textAlignAttr: AttrSanitizer = (value) => (typeof value === 'string' && TEXT_ALIGN_VALUES.has(value) ? value : undefined)
 const colorAttr: AttrSanitizer = (value) => (typeof value === 'string' && COLOR_PATTERN.test(value) ? value : undefined)
-const plainStringAttr =
-  (maxLength: number): AttrSanitizer =>
-  (value) =>
-    typeof value === 'string' && value.length <= maxLength && !/\p{Cc}/u.test(value) ? value : undefined
-
-const BLOCK_NODES = new Set(['paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote', 'horizontalRule', 'codeBlock'])
 
 const NODE_ATTR_SANITIZERS: Record<string, Record<string, AttrSanitizer>> = {
   paragraph: { textAlign: textAlignAttr },
@@ -69,21 +64,15 @@ const MARK_ATTR_SANITIZERS: Record<string, Record<string, AttrSanitizer>> = {
   underline: {},
   strike: {},
   code: {},
-  link: {
-    href: sanitizeHref,
-    target: (value) => (value === '_blank' ? '_blank' : undefined),
-    rel: plainStringAttr(100),
-  },
+  link: { href: sanitizeHref },
   textStyle: { color: colorAttr },
-  highlight: { color: colorAttr, multicolor: (value) => (value === true ? true : undefined) },
+  highlight: { color: colorAttr },
 }
 
-/** 자식이 있어야 유효한 노드. 정제 후 비면 노드 전체를 버린다. */
-const REQUIRES_CHILDREN = new Set(['bulletList', 'orderedList', 'blockquote', 'codeBlock'])
-const CONTAINER_CHILDREN: Record<string, Set<string>> = {
-  bulletList: new Set(['listItem']),
-  orderedList: new Set(['listItem']),
-}
+/** 블록 위치에 올 수 있는 노드. listItem은 목록 자식으로만 허용한다. */
+const BLOCK_NODES = new Set(['paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote', 'horizontalRule', 'codeBlock'])
+const INLINE_PARENTS = new Set(['paragraph', 'heading'])
+
 type Json = Record<string, unknown>
 
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null
@@ -101,61 +90,93 @@ function sanitizeAttrs(spec: Record<string, AttrSanitizer> | undefined, attrs: u
 function sanitizeMarks(marks: unknown): Json[] | undefined {
   if (!Array.isArray(marks)) return undefined
   const clean: Json[] = []
+  const seen = new Set<string>()
   for (const mark of marks) {
-    if (!isObject(mark) || typeof mark.type !== 'string' || !(mark.type in MARK_ATTR_SANITIZERS)) continue
+    if (!isObject(mark) || typeof mark.type !== 'string' || !Object.hasOwn(MARK_ATTR_SANITIZERS, mark.type)) continue
     const attrs = sanitizeAttrs(MARK_ATTR_SANITIZERS[mark.type], mark.attrs)
+    if (mark.type === 'link' && !attrs?.href) continue
+    const key = `${mark.type}:${JSON.stringify(attrs ?? {})}`
+    if (seen.has(key)) continue
+    seen.add(key)
     const next: Json = { type: mark.type }
     if (attrs) next.attrs = attrs
-    if (mark.type === 'link' && !attrs?.href) continue
     clean.push(next)
   }
   return clean.length ? clean : undefined
 }
 
-function sanitizeNode(node: unknown, inlineContext: boolean): Json | undefined {
+function sanitizeInline(node: unknown): Json | undefined {
+  if (!isObject(node) || typeof node.type !== 'string') return undefined
+  if (node.type === 'hardBreak') return { type: 'hardBreak' }
+  if (node.type !== 'text' || typeof node.text !== 'string' || node.text.length === 0) return undefined
+  const clean: Json = { type: 'text', text: node.text }
+  const marks = sanitizeMarks(node.marks)
+  if (marks) clean.marks = marks
+  return clean
+}
+
+function sanitizeChildren(children: unknown, inline: boolean): Json[] {
+  if (!Array.isArray(children)) return []
+  return children
+    .map((child) => (inline ? sanitizeInline(child) : sanitizeBlock(child)))
+    .filter((child): child is Json => Boolean(child))
+}
+
+function sanitizeListItem(node: unknown): Json | undefined {
+  if (!isObject(node) || node.type !== 'listItem') return undefined
+  const children = sanitizeChildren(node.content, false)
+  if (!children.length || children[0].type !== 'paragraph') return undefined
+  const clean: Json = { type: 'listItem', content: children }
+  return clean
+}
+
+function sanitizeBlock(node: unknown): Json | undefined {
   if (!isObject(node) || typeof node.type !== 'string') return undefined
 
-  if (inlineContext) {
-    if (node.type === 'text') {
-      if (typeof node.text !== 'string') return undefined
-      const clean: Json = { type: 'text', text: node.text }
-      const marks = sanitizeMarks(node.marks)
-      if (marks) clean.marks = marks
-      return clean
-    }
-    if (node.type === 'hardBreak') return { type: 'hardBreak' }
-    return undefined
-  }
+  if (!BLOCK_NODES.has(node.type)) return undefined
 
-  if (!BLOCK_NODES.has(node.type) && node.type !== 'listItem') return undefined
+  if (node.type === 'horizontalRule') return { type: 'horizontalRule' }
 
-  const clean: Json = { type: node.type }
-  const attrs = sanitizeAttrs(NODE_ATTR_SANITIZERS[node.type], node.attrs)
-  if (node.type === 'heading' && typeof attrs?.level !== 'number') {
-    clean.type = 'paragraph'
-    delete attrs?.level
-  }
-  if (attrs && Object.keys(attrs).length) clean.attrs = attrs
-
-  const inline = node.type === 'paragraph' || node.type === 'heading' || node.type === 'codeBlock'
-  const rawChildren = Array.isArray(node.content) ? node.content : []
-  const children = rawChildren
-    .map((child) => sanitizeNode(child, inline))
-    .filter((child): child is Json => {
-      if (!child) return false
-      const allowed = CONTAINER_CHILDREN[node.type as string]
-      return allowed ? allowed.has(child.type as string) : true
-    })
-
-  if (node.type === 'codeBlock') {
-    const codeChildren = children.filter((child) => child.type === 'text')
-    if (!codeChildren.length) return undefined
-    clean.content = codeChildren
+  if (node.type === 'bulletList' || node.type === 'orderedList') {
+    const items = (Array.isArray(node.content) ? node.content : [])
+      .map(sanitizeListItem)
+      .filter((child): child is Json => Boolean(child))
+    if (!items.length) return undefined
+    const clean: Json = { type: node.type, content: items }
+    const attrs = sanitizeAttrs(NODE_ATTR_SANITIZERS[node.type], node.attrs)
+    if (attrs) clean.attrs = attrs
     return clean
   }
 
-  if (REQUIRES_CHILDREN.has(node.type) && !children.length) return undefined
-  if (children.length) clean.content = children
+  if (node.type === 'codeBlock') {
+    const texts = sanitizeChildren(node.content, true)
+      .filter((child) => child.type === 'text')
+      .map(({ text }) => ({ type: 'text', text }))
+    if (!texts.length) return undefined
+    const clean: Json = { type: 'codeBlock', content: texts }
+    const attrs = sanitizeAttrs(NODE_ATTR_SANITIZERS.codeBlock, node.attrs)
+    if (attrs) clean.attrs = attrs
+    return clean
+  }
+
+  const type = node.type === 'heading' && !HEADING_LEVELS.has((node.attrs as Json | undefined)?.level as number) ? 'paragraph' : node.type
+  const clean: Json = { type }
+  const attrs = sanitizeAttrs(NODE_ATTR_SANITIZERS[type], node.attrs)
+  if (attrs) clean.attrs = attrs
+
+  if (type === 'blockquote') {
+    const children = sanitizeChildren(node.content, false)
+    if (!children.length) return undefined
+    clean.content = children
+    return clean
+  }
+
+  if (INLINE_PARENTS.has(type)) {
+    const children = sanitizeChildren(node.content, true)
+    if (children.length) clean.content = children
+    return clean
+  }
+
   return clean
 }
 
@@ -173,7 +194,7 @@ export function sanitizeContentDoc(input: unknown): ContentDoc {
     return structuredClone(EMPTY_DOC)
   }
   const content = input.content
-    .map((node) => sanitizeNode(node, false))
+    .map(sanitizeBlock)
     .filter((node): node is Json => Boolean(node))
   if (!content.length) return structuredClone(EMPTY_DOC)
   return { type: 'doc', content }

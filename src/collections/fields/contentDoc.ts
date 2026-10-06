@@ -16,7 +16,14 @@ export function contentDocField(options: { name: string; label?: string; require
       components: { Field: '@/components/fields/ContentDocField#ContentDocField' },
     },
     hooks: {
-      beforeChange: [({ value }) => sanitizeContentDoc(value)],
+      beforeChange: [
+        ({ value }) => {
+          if (typeof value === 'object' && value !== null && (value as { type?: unknown }).type === 'doc') {
+            return sanitizeContentDoc(value)
+          }
+          return value
+        },
+      ],
     },
   }
 }

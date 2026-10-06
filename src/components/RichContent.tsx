@@ -27,7 +27,7 @@ function renderMarks(text: string, marks: Json[] | undefined): ReactNode {
       case 'link': {
         const attrs = mark.attrs as Json | undefined
         return (
-          <a href={attrs?.href as string} target={attrs?.target as string | undefined} rel={attrs?.rel as string | undefined}>
+          <a href={attrs?.href as string} target="_blank" rel="noopener noreferrer">
             {node}
           </a>
         )
