@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { canReadPublicOrAuthenticated, canWriteAuthenticated, denyAccess } from '../policies/content-policies.mjs'
+import { canReadPublicOrAuthenticated, canWriteAuthenticated, denyAccess, canManageSensitiveContent, canUpdateContent } from '../policies/content-policies.mjs'
 import { recordContentAudit } from '../hooks/record-content-audit'
 
 export const Notices: CollectionConfig = {
@@ -8,7 +8,7 @@ export const Notices: CollectionConfig = {
   access: {
     read: canReadPublicOrAuthenticated,
     create: canWriteAuthenticated,
-    update: canWriteAuthenticated,
+    update: canUpdateContent,
     delete: denyAccess,
   },
   hooks: { afterChange: [recordContentAudit] },
@@ -19,6 +19,7 @@ export const Notices: CollectionConfig = {
     { name: 'contentBlocks', type: 'json', defaultValue: [] },
     {
       name: 'publicationStatus',
+      access: { create: canManageSensitiveContent, update: canManageSensitiveContent },
       type: 'select',
       required: true,
       defaultValue: 'draft',
@@ -29,8 +30,8 @@ export const Notices: CollectionConfig = {
       ],
       index: true,
     },
-    { name: 'publishedAt', type: 'date', index: true },
-    { name: 'deletedAt', type: 'date', index: true },
-    { name: 'auditReason', type: 'textarea', access: { read: ({ req }) => Boolean(req.user) }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
+    { name: 'publishedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
+    { name: 'deletedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
+    { name: 'auditReason', type: 'textarea', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
   ],
 }

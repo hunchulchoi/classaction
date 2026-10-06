@@ -41,17 +41,29 @@ export function publicBannerWhere() {
 
 /** @param {import('payload').AccessArgs} args @returns {import('payload').AccessResult} */
 export function canReadPublicOrAuthenticated({ req }) {
-  return hasActiveSession(req.user) ? true : publicContentWhere()
+  if (hasActiveSession(req.user) && req.user.role === 'admin') return true
+  if (hasActiveSession(req.user) && req.user.role === 'editor') {
+    return { deletedAt: { exists: false } }
+  }
+  return publicContentWhere()
 }
 
 /** @param {import('payload').AccessArgs} args @returns {import('payload').AccessResult} */
 export function canReadPublicPopupsOrAuthenticated({ req }) {
-  return hasActiveSession(req.user) ? true : publicPopupWhere()
+  if (hasActiveSession(req.user) && req.user.role === 'admin') return true
+  if (hasActiveSession(req.user) && req.user.role === 'editor') {
+    return { deletedAt: { exists: false } }
+  }
+  return publicPopupWhere()
 }
 
 /** @param {import('payload').AccessArgs} args @returns {import('payload').AccessResult} */
 export function canReadPublicBannersOrAuthenticated({ req }) {
-  return hasActiveSession(req.user) ? true : publicBannerWhere()
+  if (hasActiveSession(req.user) && req.user.role === 'admin') return true
+  if (hasActiveSession(req.user) && req.user.role === 'editor') {
+    return { deletedAt: { exists: false } }
+  }
+  return publicBannerWhere()
 }
 
 /** @param {{ _sid?: unknown, sessions?: Array<{ id?: unknown, expiresAt?: unknown }> } | null | undefined} user @param {Date} [now] */
@@ -63,6 +75,29 @@ export function hasActiveSession(user, now = new Date()) {
   return Number.isFinite(expiresAt) && expiresAt > now.getTime()
 }
 
+/** @param {import('payload').AccessArgs} args @returns {import('payload').AccessResult} */
+export function canReadUser({ req }) {
+  if (!hasActiveSession(req.user)) return false
+  if (req.user.role === 'admin') return true
+  if (req.user.role === 'editor') return { id: { equals: req.user.id } }
+  return false
+}
+
+/** @param {{ req: import('payload').PayloadRequest }} args @returns {boolean} */
+export function canReadAdmin({ req }) {
+  return hasActiveSession(req.user) && req.user.role === 'admin'
+}
+
+/** @param {{ req: import('payload').PayloadRequest }} args @returns {boolean} */
+export function canManageUsers({ req }) {
+  return canReadAdmin({ req })
+}
+
+/** @param {{ req: import('payload').PayloadRequest }} args @returns {boolean} */
+export function canManageSensitiveContent({ req }) {
+  return canReadAdmin({ req })
+}
+
 /** @param {import('payload').AccessArgs} args @returns {boolean} */
 export function canReadAuthenticated({ req }) {
   return hasActiveSession(req.user)
@@ -70,7 +105,22 @@ export function canReadAuthenticated({ req }) {
 
 /** @param {import('payload').AccessArgs} args @returns {boolean} */
 export function canWriteAuthenticated({ req }) {
-  return hasActiveSession(req.user)
+  return hasActiveSession(req.user) && ['admin', 'editor'].includes(req.user.role)
+}
+
+/** @param {import('payload').AccessArgs} args @returns {import('payload').AccessResult} */
+export function canUpdateContent({ req }) {
+  if (!hasActiveSession(req.user)) return false
+  if (req.user.role === 'admin') return true
+  if (req.user.role === 'editor') {
+    return {
+      and: [
+        { publicationStatus: { equals: 'draft' } },
+        { deletedAt: { exists: false } },
+      ],
+    }
+  }
+  return false
 }
 
 export function denyAccess() {

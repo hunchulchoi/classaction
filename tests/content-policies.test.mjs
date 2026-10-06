@@ -7,6 +7,11 @@ import {
   canReadAuthenticated,
   canReadPublicOrAuthenticated,
   canWriteAuthenticated,
+  canReadAdmin,
+  canReadUser,
+  canManageUsers,
+  canManageSensitiveContent,
+  canUpdateContent,
   publicBannerWhere,
   publicContentWhere,
   publicPopupWhere,
@@ -23,7 +28,7 @@ test('public content filter excludes drafts, private records, and soft-deleted r
 
 test('anonymous content requests are restricted while authenticated staff can read operational records', () => {
   assert.deepEqual(canReadPublicOrAuthenticated({ req: { user: null } }), publicContentWhere())
-  const user = { id: 1, _sid: 'current', sessions: [{ id: 'current', expiresAt: new Date(Date.now() + 60_000).toISOString() }] }
+  const user = { id: 1, role: 'admin', _sid: 'current', sessions: [{ id: 'current', expiresAt: new Date(Date.now() + 60_000).toISOString() }] }
   assert.equal(canReadPublicOrAuthenticated({ req: { user } }), true)
   assert.equal(canReadAuthenticated({ req: { user: null } }), false)
   assert.equal(canReadAuthenticated({ req: { user } }), true)
@@ -38,6 +43,32 @@ test('expired or revoked server sessions cannot authenticate protected reads or 
     assert.equal(canReadAuthenticated({ req: { user } }), false)
     assert.equal(canWriteAuthenticated({ req: { user } }), false)
   }
+})
+
+test('admin and editor roles receive separate content and operations access', () => {
+  const session = { id: 9, _sid: 'current', sessions: [{ id: 'current', expiresAt: new Date(Date.now() + 60_000).toISOString() }] }
+  const admin = { ...session, role: 'admin' }
+  const editor = { ...session, role: 'editor' }
+  assert.equal(canWriteAuthenticated({ req: { user: admin } }), true)
+  assert.equal(canWriteAuthenticated({ req: { user: editor } }), true)
+  assert.equal(canReadAdmin({ req: { user: admin } }), true)
+  assert.equal(canReadAdmin({ req: { user: editor } }), false)
+  assert.equal(canManageUsers({ req: { user: admin } }), true)
+  assert.equal(canManageUsers({ req: { user: editor } }), false)
+  assert.equal(canManageSensitiveContent({ req: { user: admin } }), true)
+  assert.equal(canManageSensitiveContent({ req: { user: editor } }), false)
+  assert.equal(canReadAdmin({ req: { user: { ...admin, role: 'unknown' } } }), false)
+  assert.equal(canReadUser({ req: { user: admin } }), true)
+  assert.deepEqual(canReadUser({ req: { user: editor } }), { id: { equals: editor.id } })
+  assert.equal(canReadUser({ req: { user: { ...editor, role: 'unknown' } } }), false)
+  assert.deepEqual(canUpdateContent({ req: { user: editor } }), {
+    and: [
+      { publicationStatus: { equals: 'draft' } },
+      { deletedAt: { exists: false } },
+    ],
+  })
+  assert.equal(canUpdateContent({ req: { user: admin } }), true)
+  assert.deepEqual(canReadPublicOrAuthenticated({ req: { user: editor } }), { deletedAt: { exists: false } })
 })
 
 test('public popups require the active half-open time window', () => {

@@ -14,7 +14,7 @@
 | `banners` | 상단/메인/하단 위치, 정렬 순서, 활성화 여부, 목적지 URL, 게시 상태 |
 | `site-settings` global | 사이트명, 문의처, 전체 CTA, 배너 노출 상한(0–10) |
 | `audit-logs` | 대상 컬렉션/ID, 생성·수정, 작업자, 시각, 변경 사유, 이전/이후 스냅샷 |
-| `users` | Payload 인증 계정. 공개 접근 불가 |
+| `users` | Payload 인증 계정과 `admin`/`editor` 역할. 공개 접근 불가, 역할 변경은 관리자만 가능 |
 
 Payload `createdAt`/`updatedAt`과 PostgreSQL 고유 slug 인덱스/관계 외래 키를 사용한다. 하드 삭제 API는 막고 `deletedAt` 설정으로 보관한다. 보존 기간이 확정되지 않아 영구 삭제 작업은 없다.
 
@@ -23,15 +23,15 @@ Payload `createdAt`/`updatedAt`과 PostgreSQL 고유 slug 인덱스/관계 외�
 - 익명 조회는 사건·공지·FAQ·팝업·배너 중 `publicationStatus=published`이면서 `deletedAt`이 없는 데이터만 가능하다.
 - 공개 팝업은 위 조건에 더해 시작 시각을 포함하고 종료 시각을 제외하는 UTC 기간 필터를 적용한다.
 - 공개 배너는 발행 상태와 `isActive=true`도 요구한다.
-- 로그인한 운영자는 비공개/초안/보관 데이터를 조회·수정할 수 있다. 현재는 계정 단위 역할 차등이 없어 BASE-003에서 역할 권한을 정리한다.
-- `users`, `audit-logs`는 로그인 없이 읽을 수 없고, 감사 로그 쓰기는 콘텐츠 변경 hook에서만 수행한다.
-- 콘텐츠의 `auditReason`은 로그인한 운영자만 읽을 수 있다. 공개 콘텐츠 API에서 해당 필드는 제외된다.
+- 관리자는 비공개/초안/보관 데이터를 관리한다. 편집자는 삭제되지 않은 데이터를 조회하고 초안을 생성·수정하지만, 발행·비공개 전환·보관·복원은 할 수 없다.
+- `users` 계정 관리는 관리자만 가능하고 편집자는 자신의 계정만 조회할 수 있다. `audit-logs`는 관리자만 읽으며 쓰기는 콘텐츠 변경 hook에서만 수행한다.
+- 콘텐츠의 `auditReason`과 상태·삭제 시각은 관리자만 읽거나 변경할 수 있다. 공개 콘텐츠 API와 편집자 응답에서 해당 필드는 제외된다.
 - Payload 기본 `/api/users/first-register`는 403으로 닫는다. 최초 관리자는 비밀 환경 변수 `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`(16자 이상)를 `.env.local`에 일시 설정한 뒤 `npm run admin:create-first`로 생성한다. 생성 후 두 변수를 제거한다. PostgreSQL advisory lock으로 동시 실행을 직렬화하며, 계정이 이미 있으면 실패한다.
 - 외부 신청/이동 URL은 절대 `http:`/`https:` URL만 허용한다. 진행 단계는 1–4 정수만 받는다.
 
 ## API
 
-Payload REST API를 사용한다. 익명 읽기 예: `GET /api/lawsuits`, `GET /api/notices`, `GET /api/faqs`, `GET /api/popups`, `GET /api/banners`, `GET /api/globals/site-settings`. Payload collection access에서 공개 조건을 서버가 강제하며, `auditReason`은 필드 접근 제어로 응답에서 제거한다. `/api/users`, `/api/audit-logs`, `/api/users/first-register`는 익명 요청에 403을 반환한다. 생성/수정은 인증된 Payload 사용자만 가능하다.
+Payload REST API를 사용한다. 익명 읽기 예: `GET /api/lawsuits`, `GET /api/notices`, `GET /api/faqs`, `GET /api/popups`, `GET /api/banners`, `GET /api/globals/site-settings`. Payload collection access에서 공개 조건과 역할 제한을 서버가 강제한다. `/api/users`, `/api/audit-logs`, `/api/users/first-register`는 익명 요청에 403을 반환한다.
 
 ## 마이그레이션과 seed
 

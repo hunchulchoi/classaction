@@ -1,10 +1,11 @@
 import type { CollectionConfig } from 'payload'
-import { canReadAuthenticated, canWriteAuthenticated, denyAccess } from '../policies/content-policies.mjs'
+import { canManageUsers, canReadUser, denyAccess } from '../policies/content-policies.mjs'
 
 export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
     useAsTitle: 'email',
+    hidden: ({ user }) => user?.role !== 'admin',
   },
   auth: {
     maxLoginAttempts: 5,
@@ -29,12 +30,27 @@ export const Users: CollectionConfig = {
     },
   ],
   access: {
-    read: canReadAuthenticated,
-    create: canWriteAuthenticated,
-    update: canWriteAuthenticated,
+    read: canReadUser,
+    create: canManageUsers,
+    update: canManageUsers,
     delete: denyAccess,
   },
   fields: [
+    {
+      name: 'role',
+      type: 'select',
+      required: true,
+      defaultValue: 'editor',
+      index: true,
+      options: [
+        { label: '관리자', value: 'admin' },
+        { label: '편집자', value: 'editor' },
+      ],
+      access: {
+        create: canManageUsers,
+        update: canManageUsers,
+      },
+    },
     // Email added by default
     // Add more fields as needed
   ],

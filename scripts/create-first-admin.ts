@@ -22,7 +22,7 @@ try {
 
   await payload.create({
     collection: 'users',
-    data: { email, password },
+    data: { email, password, role: 'admin' },
     overrideAccess: true,
   })
   console.info('Initial administrator created.')

@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { canReadPublicBannersOrAuthenticated, canWriteAuthenticated, denyAccess, isAllowedWebURL } from '../policies/content-policies.mjs'
+import { canReadPublicBannersOrAuthenticated, canWriteAuthenticated, denyAccess, isAllowedWebURL, canManageSensitiveContent, canUpdateContent } from '../policies/content-policies.mjs'
 import { recordContentAudit } from '../hooks/record-content-audit'
 
 export const Banners: CollectionConfig = {
@@ -9,7 +9,7 @@ export const Banners: CollectionConfig = {
   access: {
     read: canReadPublicBannersOrAuthenticated,
     create: canWriteAuthenticated,
-    update: canWriteAuthenticated,
+    update: canUpdateContent,
     delete: denyAccess,
   },
   hooks: { afterChange: [recordContentAudit] },
@@ -23,9 +23,10 @@ export const Banners: CollectionConfig = {
     ] },
     { name: 'sortOrder', type: 'number', required: true, defaultValue: 0, min: 0, index: true },
     { name: 'destinationUrl', type: 'text', validate: (value: unknown) => isAllowedWebURL(value) || '링크는 http 또는 https 주소여야 합니다.' },
-    { name: 'isActive', type: 'checkbox', defaultValue: true, index: true },
+    { name: 'isActive', type: 'checkbox', defaultValue: true, index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
     {
       name: 'publicationStatus',
+      access: { create: canManageSensitiveContent, update: canManageSensitiveContent },
       type: 'select',
       required: true,
       defaultValue: 'draft',
@@ -36,8 +37,8 @@ export const Banners: CollectionConfig = {
       ],
       index: true,
     },
-    { name: 'publishedAt', type: 'date', index: true },
-    { name: 'deletedAt', type: 'date', index: true },
-    { name: 'auditReason', type: 'textarea', access: { read: ({ req }) => Boolean(req.user) }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
+    { name: 'publishedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
+    { name: 'deletedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
+    { name: 'auditReason', type: 'textarea', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
   ],
 }

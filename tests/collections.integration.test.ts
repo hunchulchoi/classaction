@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'
 import test from 'node:test'
@@ -16,7 +17,9 @@ test('unauthenticated REST API filters content and hides user and audit data', {
   const prefix = `rest-check-${crypto.randomUUID()}`
   const adminEmail = `${prefix}@example.invalid`
   const concurrentAdminEmail = `${prefix}-concurrent@example.invalid`
+  const editorEmail = `${prefix}-editor@example.invalid`
   const testPassword = `${crypto.randomUUID()}-${crypto.randomUUID()}`
+  const editorPassword = `${crypto.randomUUID()}-${crypto.randomUUID()}`
   let createdLawsuitId: number | undefined
   const now = Date.now()
   await client.connect()
@@ -146,6 +149,66 @@ test('unauthenticated REST API filters content and hides user and audit data', {
     assert.ok(registration.user?.id)
     const authorization = { authorization: `JWT ${registration.token}` }
 
+    const editorCreate = await fetch(`${baseURL}/api/users`, {
+      method: 'POST',
+      headers: { ...authorization, 'content-type': 'application/json' },
+      body: JSON.stringify({ email: editorEmail, password: editorPassword, role: 'editor' }),
+    })
+    assert.equal(editorCreate.status, 201, 'administrators must be able to create editors')
+    const editorLogin = await fetch(`${baseURL}/api/users/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: editorEmail, password: editorPassword }),
+    })
+    assert.equal(editorLogin.status, 200)
+    const editorSession = await editorLogin.json() as { token: string }
+    const editorAuthorization = { authorization: `JWT ${editorSession.token}` }
+
+    const editorUsers = await fetch(`${baseURL}/api/users?limit=100`, { headers: editorAuthorization })
+    assert.equal(editorUsers.status, 200)
+    const visibleUsers = await editorUsers.json() as { docs: { email: string; role: string }[] }
+    assert.deepEqual(visibleUsers.docs.map(({ email }) => email), [editorEmail])
+    assert.equal(visibleUsers.docs[0]?.role, 'editor')
+
+    const editorAudit = await fetch(`${baseURL}/api/audit-logs`, { headers: editorAuthorization })
+    assert.equal(editorAudit.status, 403, 'editors must not read audit records')
+    const editorSettings = await fetch(`${baseURL}/api/globals/site-settings`, {
+      method: 'POST',
+      headers: { ...editorAuthorization, 'content-type': 'application/json' },
+      body: JSON.stringify({ bannerDisplayLimit: 9 }),
+    })
+    assert.equal(editorSettings.status, 403, 'editors must not change global settings')
+    const editorUserCreate = await fetch(`${baseURL}/api/users`, {
+      method: 'POST',
+      headers: { ...editorAuthorization, 'content-type': 'application/json' },
+      body: JSON.stringify({ email: `${prefix}-escalated@example.invalid`, password: editorPassword, role: 'admin' }),
+    })
+    assert.equal(editorUserCreate.status, 403, 'editors must not create or promote accounts')
+
+    const editorDraftResponse = await fetch(`${baseURL}/api/lawsuits`, {
+      method: 'POST',
+      headers: { ...editorAuthorization, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Editor draft',
+        slug: `${prefix}-editor-draft`,
+        publicationStatus: 'published',
+        auditReason: 'editor cannot set an internal reason',
+      }),
+    })
+    assert.equal(editorDraftResponse.status, 201)
+    const editorDraft = await editorDraftResponse.json() as { doc: { id: number; publicationStatus: string; auditReason?: string } }
+    assert.equal(editorDraft.doc.publicationStatus, 'draft', 'editors can only create drafts')
+    assert.equal(Object.hasOwn(editorDraft.doc, 'auditReason'), false)
+    const editDraft = await fetch(`${baseURL}/api/lawsuits/${editorDraft.doc.id}`, {
+      method: 'PATCH',
+      headers: { ...editorAuthorization, 'content-type': 'application/json' },
+      body: JSON.stringify({ summary: 'Editor updated draft', publicationStatus: 'published' }),
+    })
+    assert.equal(editDraft.status, 200)
+    const editorDraftAfterEdit = await editDraft.json() as { doc: { publicationStatus: string; summary: string } }
+    assert.equal(editorDraftAfterEdit.doc.publicationStatus, 'draft')
+    assert.equal(editorDraftAfterEdit.doc.summary, 'Editor updated draft')
+
     const invalidStage = await fetch(`${baseURL}/api/lawsuits`, {
       method: 'POST',
       headers: { ...authorization, 'content-type': 'application/json' },
@@ -179,6 +242,20 @@ test('unauthenticated REST API filters content and hides user and audit data', {
     assert.equal(createLawsuit.status, 201)
     const createdLawsuit = await createLawsuit.json() as { doc: { id: number } }
     createdLawsuitId = createdLawsuit.doc.id
+    const editorPublishedEdit = await fetch(`${baseURL}/api/lawsuits/${editorDraft.doc.id}`, {
+      method: 'PATCH',
+      headers: { ...authorization, 'content-type': 'application/json' },
+      body: JSON.stringify({ publicationStatus: 'published' }),
+    })
+    assert.equal(editorPublishedEdit.status, 200)
+    const publishedEditorDraft = await editorPublishedEdit.json() as { doc: { publicationStatus: string } }
+    assert.equal(publishedEditorDraft.doc.publicationStatus, 'published', 'only administrators can publish editor drafts')
+    const editorPublishedUpdate = await fetch(`${baseURL}/api/lawsuits/${editorDraft.doc.id}`, {
+      method: 'PATCH',
+      headers: { ...editorAuthorization, 'content-type': 'application/json' },
+      body: JSON.stringify({ summary: 'Editor must not edit published content' }),
+    })
+    assert.equal(editorPublishedUpdate.status, 403, 'editors must not change published records')
     const createdAudit = await client.query(
       "SELECT count(*) FROM audit_logs WHERE resource_id = $1 AND actor_id = $2 AND action = 'create'",
       [String(createdLawsuit.doc.id), registration.user.id],
@@ -200,6 +277,12 @@ test('unauthenticated REST API filters content and hides user and audit data', {
       body: JSON.stringify({ deletedAt: new Date().toISOString(), auditReason: 'integration cleanup check' }),
     })
     assert.equal(softDelete.status, 200)
+    const editorArchive = await fetch(`${baseURL}/api/lawsuits?where%5Bslug%5D%5Bequals%5D=${encodeURIComponent(`${prefix}-audited`)}`, {
+      headers: editorAuthorization,
+    })
+    assert.equal(editorArchive.status, 200)
+    const editorArchiveRows = await editorArchive.json() as { docs: { id: number }[] }
+    assert.equal(editorArchiveRows.docs.some(({ id }) => id === createdLawsuit.doc.id), false, 'editors must not access archived records')
     const restore = await fetch(`${baseURL}/api/lawsuits/${createdLawsuit.doc.id}`, {
       method: 'PATCH',
       headers: { ...authorization, 'content-type': 'application/json' },
@@ -239,6 +322,14 @@ test('unauthenticated REST API filters content and hides user and audit data', {
     })
     assert.equal(expiredMe.status, 403, 'expired server-side session must not read the authenticated account')
 
+    const resetRevokedLogin = await fetch(`${baseURL}/api/users/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: winningEmail, password: testPassword }),
+    })
+    assert.equal(resetRevokedLogin.status, 200)
+    const resetRevokedToken = (await resetRevokedLogin.json() as { token: string }).token
+
     for (let attempt = 0; attempt < 6; attempt += 1) {
       const failedLogin = await fetch(`${baseURL}/api/users/login`, {
         method: 'POST',
@@ -253,6 +344,48 @@ test('unauthenticated REST API filters content and hides user and audit data', {
       body: JSON.stringify({ email: winningEmail, password: testPassword }),
     })
     assert.equal(lockedLogin.status, 401, 'repeated failures must temporarily block valid credentials')
+
+    const resetPassword = `${crypto.randomUUID()}-${crypto.randomUUID()}`
+    const pendingResetToken = randomBytes(32).toString('hex')
+    await client.query(
+      'UPDATE users SET reset_password_token = $1, reset_password_expiration = now() + interval \'1 hour\' WHERE id = $2',
+      [pendingResetToken, registration.user.id],
+    )
+    const passwordReset = spawn(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'scripts/reset-user-password.ts'], {
+      cwd: process.cwd(),
+      env: { ...process.env, RESET_USER_EMAIL: winningEmail, RESET_USER_PASSWORD: resetPassword },
+      stdio: 'ignore',
+    })
+    const resetExit = await new Promise<number>((resolve) => passwordReset.once('exit', (code) => resolve(code ?? 1)))
+    assert.equal(resetExit, 0, 'operator password reset must complete for an existing account')
+    const resetTokenState = await client.query(
+      'SELECT reset_password_token, reset_password_expiration FROM users WHERE id = $1',
+      [registration.user.id],
+    )
+    assert.equal(resetTokenState.rows[0].reset_password_token, null, 'operator password reset must invalidate pending reset tokens')
+    assert.equal(resetTokenState.rows[0].reset_password_expiration, null, 'operator password reset must clear pending token expiry')
+    const remainingSessions = await client.query('SELECT count(*) FROM users_sessions WHERE _parent_id = $1', [registration.user.id])
+    assert.equal(Number(remainingSessions.rows[0].count), 0, 'operator password reset must remove stored server sessions')
+    const staleSession = await fetch(`${baseURL}/api/users/me`, {
+      headers: { authorization: `JWT ${resetRevokedToken}` },
+    })
+    assert.equal((await staleSession.json() as { user?: unknown }).user, null, 'operator password reset must revoke every active session')
+    const staleProtectedRead = await fetch(`${baseURL}/api/audit-logs`, {
+      headers: { authorization: `JWT ${resetRevokedToken}` },
+    })
+    assert.equal(staleProtectedRead.status, 403)
+    const oldPasswordLogin = await fetch(`${baseURL}/api/users/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: winningEmail, password: testPassword }),
+    })
+    assert.equal(oldPasswordLogin.status, 401, 'previous password must stop working after reset')
+    const resetLogin = await fetch(`${baseURL}/api/users/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: winningEmail, password: resetPassword }),
+    })
+    assert.equal(resetLogin.status, 200, 'replacement password must work after reset')
   } finally {
     if (server && server.exitCode === null) {
       server.kill('SIGTERM')
@@ -263,6 +396,7 @@ test('unauthenticated REST API filters content and hides user and audit data', {
       if (server.exitCode === null) server.kill('SIGKILL')
     }
     await client.query('DELETE FROM notices WHERE slug LIKE $1', [`${prefix}%`])
+    await client.query("DELETE FROM audit_logs WHERE resource = 'lawsuits' AND resource_id IN (SELECT id::text FROM lawsuits WHERE slug LIKE $1)", [`${prefix}%`])
     await client.query('DELETE FROM lawsuits WHERE slug LIKE $1', [`${prefix}%`])
     await client.query('DELETE FROM popups WHERE title LIKE $1', [`${prefix}%`])
     await client.query('DELETE FROM banners WHERE title LIKE $1', [`${prefix}%`])

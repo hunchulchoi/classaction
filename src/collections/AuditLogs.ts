@@ -1,11 +1,11 @@
 import type { CollectionConfig } from 'payload'
-import { canReadAuthenticated, denyAccess } from '../policies/content-policies.mjs'
+import { canReadAdmin, denyAccess } from '../policies/content-policies.mjs'
 
 export const AuditLogs: CollectionConfig = {
   slug: 'audit-logs',
-  admin: { useAsTitle: 'resource', defaultColumns: ['resource', 'resourceId', 'action', 'actor', 'occurredAt'] },
+  admin: { useAsTitle: 'resource', defaultColumns: ['resource', 'resourceId', 'action', 'actor', 'occurredAt'], hidden: ({ user }) => user?.role !== 'admin' },
   access: {
-    read: canReadAuthenticated,
+    read: canReadAdmin,
     create: denyAccess,
     update: denyAccess,
     delete: denyAccess,

@@ -58,7 +58,7 @@ test('public content hides audit reasons and first admin registration is disable
     const read = (field(collection, 'auditReason')?.access as { read?: (args: { req: { user: unknown } }) => boolean })?.read
     assert.equal(typeof read, 'function', `${collection.slug} auditReason must have read access control`)
     assert.equal(read?.({ req: { user: null } }), false)
-    assert.equal(read?.({ req: { user: { id: 1 } } }), true)
+    assert.equal(read?.({ req: { user: { id: 1, role: 'admin', _sid: 'active', sessions: [{ id: 'active', expiresAt: new Date(Date.now() + 60_000).toISOString() }] } } }), true)
   }
   const endpoints = Users.endpoints === false ? [] : Users.endpoints ?? []
   const firstRegister = endpoints.find(({ path, method }) => path === '/first-register' && method === 'post')
@@ -78,4 +78,18 @@ test('user authentication has bounded sessions, secure cookies and failed-login 
   assert.equal(Users.auth.useSessions, true)
   assert.equal(Users.auth.cookies?.sameSite, 'Lax')
   assert.equal(Users.auth.cookies?.secure, process.env.NODE_ENV === 'production')
+})
+
+test('user role defaults to editor and is an admin-managed field', () => {
+  const role = field(Users, 'role')
+  assert.equal(role?.type, 'select')
+  assert.equal(role?.defaultValue, 'editor')
+  assert.deepEqual(role?.options, [
+    { label: '관리자', value: 'admin' },
+    { label: '편집자', value: 'editor' },
+  ])
+  const access = role?.access as { create?: unknown; update?: unknown }
+  assert.equal(access.create, access.update)
+  assert.equal(Users.admin?.hidden instanceof Function, true)
+  assert.equal(AuditLogs.admin?.hidden instanceof Function, true)
 })
