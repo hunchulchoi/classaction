@@ -1,4 +1,4 @@
-import type { CollectionBeforeChangeHook } from 'payload'
+import { ValidationError, type CollectionBeforeChangeHook } from 'payload'
 
 type DeletableData = {
   deletedAt?: string | null
@@ -55,6 +55,11 @@ export const validateRestore: CollectionBeforeChangeHook = async ({ data, origin
       }
     }
   }
-  if (missing.length) throw new Error(`복원 불가: 연결된 미디어가 삭제되었습니다 — ${missing.join(', ')}`)
+  if (missing.length) {
+    throw new ValidationError(
+      { errors: [{ message: `복원 불가: 연결된 미디어가 삭제되었습니다 — ${missing.join(', ')}`, path: 'deletedAt' }], req },
+      req?.t,
+    )
+  }
   return data
 }
