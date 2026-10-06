@@ -4,6 +4,7 @@ import { recordContentAudit } from '../hooks/record-content-audit'
 import { contentDocField } from './fields/contentDoc'
 import { deletedAtFields } from './fields/deletedAt'
 import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
+import { stampPublishedAt } from '../hooks/lawsuit-admin'
 
 export const Notices: CollectionConfig = {
   slug: 'notices',
@@ -14,13 +15,20 @@ export const Notices: CollectionConfig = {
     update: canUpdateContent,
     delete: denyAccess,
   },
-  hooks: { beforeChange: [syncDeletedBy, validateRestore], afterChange: [recordContentAudit] },
+  hooks: { beforeChange: [stampPublishedAt, syncDeletedBy, validateRestore], afterChange: [recordContentAudit] },
   fields: [
-    { name: 'title', type: 'text', required: true, index: true },
-    { name: 'slug', type: 'text', required: true, unique: true, index: true },
-    { name: 'featuredImage', type: 'relationship', relationTo: 'media' },
-    { name: 'bodyMedia', type: 'relationship', relationTo: 'media', hasMany: true },
-    { name: 'lawsuit', type: 'relationship', relationTo: 'lawsuits', index: true },
+    { name: 'title', type: 'text', label: '공지 제목', required: true, index: true },
+    { name: 'slug', type: 'text', label: '공개 주소 (slug)', required: true, unique: true, index: true },
+    {
+      name: 'caseNumber',
+      type: 'text',
+      label: '사건번호 말머리 (예: 2026가합1234)',
+      index: true,
+      admin: { description: '공지 목록에서 제목 앞에 표시됩니다. 사건 구분은 아래 사건 연결(FK)로 관리합니다.' },
+    },
+    { name: 'featuredImage', type: 'relationship', label: '대표 이미지', relationTo: 'media' },
+    { name: 'bodyMedia', type: 'relationship', label: '본문 미디어', relationTo: 'media', hasMany: true },
+    { name: 'lawsuit', type: 'relationship', label: '연결 사건', relationTo: 'lawsuits', index: true, required: true },
     contentDocField({ name: 'contentBlocks', label: '본문' }),
     {
       name: 'publicationStatus',

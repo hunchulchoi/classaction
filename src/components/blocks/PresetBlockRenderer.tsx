@@ -12,9 +12,18 @@ export interface FaqContextItem {
   answer: unknown
 }
 
+export interface NoticeContextItem {
+  title: string
+  slug: string
+  publishedAt: string | null
+  isNew: boolean
+}
+
 export interface PresetBlockContext {
   /** FAQs 컬렉션에서 sortOrder로 정렬된 항목. faqList 블록의 단일 데이터 원본. */
   faqItems?: FaqContextItem[]
+  /** 사건 FK로 조회한 공지 목록. notices 블록의 단일 데이터 원본. */
+  noticeItems?: NoticeContextItem[]
   /** 답변 문서를 같은 렌더러로 그리기 위한 재귀 렌더 함수 */
   renderDoc?: (doc: unknown) => ReactNode
 }
@@ -114,12 +123,27 @@ function FaqList({ data, context }: { data: Json; context?: PresetBlockContext }
   )
 }
 
-function Notices({ data }: { data: Json }) {
+function Notices({ data, context }: { data: Json; context?: PresetBlockContext }) {
+  const items = context?.noticeItems ?? []
   return (
     <aside className="pb-notices" data-case-number={text(data.caseNumber)}>
-      <p>
+      <p className="pb-notices-head">
         사건번호 <strong>{text(data.caseNumber)}</strong> 공지
       </p>
+      {items.length === 0 ? (
+        <p className="pb-empty">등록된 공지가 없습니다.</p>
+      ) : (
+        <ul className="pb-notice-list">
+          {items.map((item) => (
+            <li key={item.slug}>
+              <a href={`/notices/${item.slug}`}>
+                {item.isNew ? <span className="pb-badge pb-badge--new">N</span> : null}
+                {item.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </aside>
   )
 }

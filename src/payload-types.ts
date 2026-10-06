@@ -292,9 +292,13 @@ export interface Notice {
   id: number;
   title: string;
   slug: string;
+  /**
+   * 공지 목록에서 제목 앞에 표시됩니다. 사건 구분은 아래 사건 연결(FK)로 관리합니다.
+   */
+  caseNumber?: string | null;
   featuredImage?: (number | null) | Media;
   bodyMedia?: (number | Media)[] | null;
-  lawsuit?: (number | null) | Lawsuit;
+  lawsuit: number | Lawsuit;
   contentBlocks?:
     | {
         [k: string]: unknown;
@@ -705,6 +709,7 @@ export interface LawsuitsSelect<T extends boolean = true> {
 export interface NoticesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
+  caseNumber?: T;
   featuredImage?: T;
   bodyMedia?: T;
   lawsuit?: T;

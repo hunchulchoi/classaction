@@ -124,6 +124,10 @@ test('renders preset blocks per type and falls back for unknown types', () => {
       faqItems: [
         { question: '비용은?', answer: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '무료입니다' }] }] } },
       ],
+      noticeItems: [
+        { title: '변론기일 변경', slug: 'hearing-2', publishedAt: '2026-10-07T00:00:00Z', isNew: true },
+        { title: '증인신문 안내', slug: 'witness-1', publishedAt: '2026-01-01T00:00:00Z', isNew: false },
+      ],
     },
   )
   for (const fragment of [
@@ -142,6 +146,9 @@ test('renders preset blocks per type and falls back for unknown types', () => {
     '<summary>비용은?</summary>',
     '무료입니다',
     '사건번호 <strong>2026가합1234</strong>',
+    '/notices/hearing-2',
+    'pb-badge--new',
+    '증인신문 안내',
     'pb-unsupported',
     'data-block-type="futureBlockType"',
   ]) {
