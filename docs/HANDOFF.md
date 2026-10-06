@@ -11,7 +11,7 @@
 
 ## 실행·배포
 
-- 개발: `docker compose up -d` → `npm run dev`
+- 개발: `docker compose -f compose.dev.yaml up -d` → `npm run dev`
 - 검증: `npm test` · `npm run typecheck` · `npm run lint` · `npm run build`
 - 실행: `npm run payload:migrate` 후 `next start`(standalone은 OPS-001/SYS-302에서 별도 확인 — 알려진 추적 이슈 있음)
 
