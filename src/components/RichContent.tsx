@@ -1,0 +1,111 @@
+import { Fragment, type CSSProperties, type ReactNode } from 'react'
+import { sanitizeContentDoc } from '../editor/content-schema'
+
+/**
+ * TipTap 문서 JSON을 공개 화면용 React 트리로 렌더링한다.
+ * HTML 문자열을 거치지 않고 요소를 직접 만들어 주입을 원천 차단한다.
+ */
+
+type Json = Record<string, unknown>
+
+const textAlignStyle = (attrs: Json | undefined): CSSProperties | undefined =>
+  typeof attrs?.textAlign === 'string' ? { textAlign: attrs.textAlign as CSSProperties['textAlign'] } : undefined
+
+function renderMarks(text: string, marks: Json[] | undefined): ReactNode {
+  return (marks ?? []).reduce<ReactNode>((node, mark) => {
+    switch (mark.type) {
+      case 'bold':
+        return <strong>{node}</strong>
+      case 'italic':
+        return <em>{node}</em>
+      case 'underline':
+        return <u>{node}</u>
+      case 'strike':
+        return <s>{node}</s>
+      case 'code':
+        return <code>{node}</code>
+      case 'link': {
+        const attrs = mark.attrs as Json | undefined
+        return (
+          <a href={attrs?.href as string} target={attrs?.target as string | undefined} rel={attrs?.rel as string | undefined}>
+            {node}
+          </a>
+        )
+      }
+      case 'textStyle': {
+        const color = (mark.attrs as Json | undefined)?.color
+        return <span style={typeof color === 'string' ? { color } : undefined}>{node}</span>
+      }
+      case 'highlight': {
+        const color = (mark.attrs as Json | undefined)?.color
+        return <mark style={typeof color === 'string' ? { backgroundColor: color } : undefined}>{node}</mark>
+      }
+      default:
+        return node
+    }
+  }, text)
+}
+
+function renderInline(node: Json, key: number): ReactNode {
+  if (node.type === 'text') {
+    return <Fragment key={key}>{renderMarks(node.text as string, node.marks as Json[] | undefined)}</Fragment>
+  }
+  if (node.type === 'hardBreak') return <br key={key} />
+  return null
+}
+
+function renderChildren(node: Json, inline: boolean): ReactNode {
+  const children = Array.isArray(node.content) ? (node.content as Json[]) : []
+  return children.map((child, index) => (inline ? renderInline(child, index) : renderBlock(child, index)))
+}
+
+function renderBlock(node: Json, key: number): ReactNode {
+  const attrs = node.attrs as Json | undefined
+  switch (node.type) {
+    case 'paragraph':
+      return (
+        <p key={key} style={textAlignStyle(attrs)}>
+          {renderChildren(node, true)}
+        </p>
+      )
+    case 'heading': {
+      const level = attrs?.level as number
+      const Tag = (`h${level}`) as 'h2' | 'h3' | 'h4'
+      return (
+        <Tag key={key} style={textAlignStyle(attrs)}>
+          {renderChildren(node, true)}
+        </Tag>
+      )
+    }
+    case 'bulletList':
+      return <ul key={key}>{renderChildren(node, false)}</ul>
+    case 'orderedList':
+      return (
+        <ol key={key} start={typeof attrs?.start === 'number' ? attrs.start : undefined}>
+          {renderChildren(node, false)}
+        </ol>
+      )
+    case 'listItem':
+      return <li key={key}>{renderChildren(node, false)}</li>
+    case 'blockquote':
+      return <blockquote key={key}>{renderChildren(node, false)}</blockquote>
+    case 'horizontalRule':
+      return <hr key={key} />
+    case 'codeBlock':
+      return (
+        <pre key={key}>
+          <code>{(node.content as Json[] | undefined)?.map((child) => child.text).join('')}</code>
+        </pre>
+      )
+    default:
+      return null
+  }
+}
+
+export function RichContent({ doc, className = 'rich-content' }: { doc: unknown; className?: string }) {
+  if (typeof doc !== 'object' || doc === null || (doc as Json).type !== 'doc') {
+    return <div className={className} />
+  }
+  const sanitized = sanitizeContentDoc(doc)
+  return <div className={className}>{sanitized.content.map(renderBlock)}</div>
+}

@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { RichContent } from '../src/components/RichContent'
+
+const render = (doc: unknown) => renderToStaticMarkup(createElement(RichContent, { doc }))
+
+test('renders document structure and formatting marks', () => {
+  const html = render({
+    type: 'doc',
+    content: [
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: '사건 개요' }] },
+      {
+        type: 'paragraph',
+        attrs: { textAlign: 'center' },
+        content: [
+          { type: 'text', text: '굵게', marks: [{ type: 'bold' }] },
+          { type: 'text', text: '기울임', marks: [{ type: 'italic' }] },
+          { type: 'text', text: '밑줄', marks: [{ type: 'underline' }] },
+          { type: 'text', text: '취소', marks: [{ type: 'strike' }] },
+          { type: 'text', text: '색상', marks: [{ type: 'textStyle', attrs: { color: '#d4380d' } }] },
+          { type: 'text', text: '강조', marks: [{ type: 'highlight', attrs: { color: '#ffe58f' } }] },
+        ],
+      },
+      {
+        type: 'bulletList',
+        content: [
+          { type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: '항목' }] }] },
+        ],
+      },
+      { type: 'orderedList', attrs: { start: 3 }, content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: '세번째' }] }] }] },
+      { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: '인용' }] }] },
+      { type: 'horizontalRule' },
+      { type: 'paragraph', content: [{ type: 'text', text: '줄' }, { type: 'hardBreak' }, { type: 'text', text: '바꿈' }] },
+      { type: 'codeBlock', attrs: { language: 'text' }, content: [{ type: 'text', text: 'code <x>' }] },
+    ],
+  })
+  for (const fragment of [
+    '<h2>사건 개요</h2>',
+    'text-align:center',
+    '<strong>굵게</strong>',
+    '<em>기울임</em>',
+    '<u>밑줄</u>',
+    '<s>취소</s>',
+    'color:#d4380d',
+    'background-color:#ffe58f',
+    '<ul><li><p>항목</p></li></ul>',
+    '<ol start="3"><li><p>세번째</p></li></ol>',
+    '<blockquote><p>인용</p></blockquote>',
+    '<hr/>',
+    '줄<br/>바꿈',
+    '<pre><code>code &lt;x&gt;</code></pre>',
+  ]) {
+    assert.ok(html.includes(fragment), `missing: ${fragment}\n${html}`)
+  }
+})
+
+test('renders safe links with rel/target and drops unsafe hrefs', () => {
+  const html = render({
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: '안전 링크', marks: [{ type: 'link', attrs: { href: 'https://example.com/a', target: '_blank', rel: 'noopener' } }] },
+          { type: 'text', text: '위험 링크', marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }] },
+        ],
+      },
+    ],
+  })
+  assert.match(html, /<a href="https:\/\/example\.com\/a"[^>]*rel="noopener[^"]*"[^>]*>안전 링크<\/a>/)
+  assert.match(html, /target="_blank"/)
+  assert.doesNotMatch(html, /javascript:/)
+  assert.ok(html.includes('위험 링크'), 'text remains even when the link is stripped')
+})
+
+test('never emits event handlers or raw markup', () => {
+  const html = render({
+    type: 'doc',
+    content: [
+      { type: 'paragraph', content: [{ type: 'text', text: '<script>alert(1)</script>' }] },
+      { type: 'script', attrs: { onclick: 'x()' }, content: [{ type: 'text', text: 'evil' }] },
+    ],
+  })
+  assert.doesNotMatch(html, /on\w+=/i)
+  assert.ok(html.includes('&lt;script&gt;'), 'markup is escaped, not executed')
+  assert.doesNotMatch(html, /evil/)
+})
+
+test('falls back to an empty document for invalid input', () => {
+  assert.equal(render(null), '<div class="rich-content"></div>')
+})
