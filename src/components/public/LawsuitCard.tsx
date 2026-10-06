@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { CardImage } from './CardImage'
-import { CATEGORY_LABELS, STATUS_LABELS, STEP_LABELS, formatPeriod, stageIndex, type PublicLawsuitDoc } from '../../lawsuits/public'
+import { Stepper } from './Stepper'
+import { CATEGORY_LABELS, STATUS_LABELS, formatPeriod, type PublicLawsuitDoc } from '../../lawsuits/public'
 
 const STATUS_CLASS: Record<string, string> = {
   recruiting: 'status-badge--recruiting',
@@ -11,7 +12,6 @@ const STATUS_CLASS: Record<string, string> = {
 
 export function LawsuitCard({ lawsuit }: { lawsuit: PublicLawsuitDoc }) {
   const status = lawsuit.recruitmentStatus ?? 'recruiting'
-  const stage = stageIndex(lawsuit.stage)
   const period = formatPeriod(lawsuit)
   const image = typeof lawsuit.featuredImage === 'object' && lawsuit.featuredImage !== null ? lawsuit.featuredImage : undefined
   const detail = `/case/${lawsuit.slug}`
@@ -30,13 +30,7 @@ export function LawsuitCard({ lawsuit }: { lawsuit: PublicLawsuitDoc }) {
           <Link href={detail}>{lawsuit.title}</Link>
         </h2>
         {lawsuit.summary ? <p className="card-summary">{lawsuit.summary}</p> : null}
-        <ol className="card-stepper" aria-label={`진행 단계 ${stage}단계, ${STEP_LABELS[stage - 1]}`}>
-          {STEP_LABELS.map((label, i) => (
-            <li key={label} className={i + 1 <= stage ? 'is-done' : ''} aria-current={i + 1 === stage ? 'step' : undefined}>
-              {label}
-            </li>
-          ))}
-        </ol>
+        <Stepper stage={lawsuit.stage} />
         {period ? <p className="card-period">모집 기간 {period}</p> : null}
         <nav className="card-links" aria-label={`${lawsuit.title} 바로 가기`}>
           <Link href={detail}>사건 안내</Link>

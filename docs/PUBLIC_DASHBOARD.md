@@ -17,3 +17,12 @@
 - dev 서버 실검증: 3개 데모 사건 카드·배지·스테퍼 렌더, `?category=derivative` 1건, `?status=concluded` 1건, 조합 0건 빈 상태.
 - `npm test` 80개, typecheck, lint, build 통과.
 - 데모 사건 3건(demo-coupang/demo-derivative/demo-closed)이 DB에 발행 상태로 남아 있음 — WEB-002 상세 검증에 재사용.
+
+## 상세·공지 페이지 (WEB-002)
+
+- `/case/[slug]`: `publicLawsuitBySlugWhere`(slug+발행+미삭제)로 조회, 없으면 `notFound()`. `generateMetadata`에서도 `notFound()` — 스트리밍 시작 후 본문만 404가 되는 사고 방지.
+- 히어로: 대표이미지, 카테고리·상태 배지, 제목·요약·모집기간·스테퍼, `isCtaCandidate && showCTA && applicationUrl`일 때 신청 버튼(noopener).
+- 탭: `#info`(RichContent+context) `#notices`(publicNoticesWhere+N 배지 링크) `#faq`(sortOrder 아코디언) — 카드 퀵링크와 동일 앵커.
+- `/notices/[slug]`: 사건번호 말머리·제목·게시일·본문 + 해당 사건 공지 섹션 복귀 링크.
+- `loading.tsx`는 `(home)` 그룹으로 이동 — 그룹 전체 Suspense 조기 플러시로 404 상태가 200이 되는 문제 차단.
+- 알려진 이슈: 이 Next 버전의 standalone 출력이 라우트 그룹 경로에서 client reference manifest를 못 찾아 `/notices/[slug]`가 500이 된다. `next start`는 정상. OPS-001 배포 결정 시 standalone vs `next start` 재검증 필요.

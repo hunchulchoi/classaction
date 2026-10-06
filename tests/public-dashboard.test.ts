@@ -9,6 +9,7 @@ import {
   filterLawsuits,
   formatPeriod,
   stageIndex,
+  publicLawsuitBySlugWhere,
 } from '../src/lawsuits/public'
 import { comparePublicLawsuits } from '../src/recruitment/status'
 
@@ -55,6 +56,14 @@ test('stageIndex clamps to the four public steps', () => {
   assert.equal(stageIndex(4), 4)
   assert.equal(stageIndex(9), 4)
   assert.equal(stageIndex(undefined), 1)
+})
+
+test('publicLawsuitBySlugWhere scopes detail lookup to published, undeleted docs', () => {
+  const where = publicLawsuitBySlugWhere('demo-coupang') as { and: Record<string, unknown>[] }
+  const json = JSON.stringify(where)
+  assert.match(json, /"slug":{"equals":"demo-coupang"}/)
+  assert.match(json, /publicationStatus/)
+  assert.match(json, /deletedAt/)
 })
 
 test('dashboard ordering reuses the shared comparator', () => {

@@ -1,3 +1,4 @@
+import type { Where } from 'payload'
 import { Lawsuits } from '../collections/Lawsuits'
 
 /** 공개 대시보드 계약 (WEB-001). 라벨·필터·페이지 규칙을 한곳에 둔다. */
@@ -70,4 +71,15 @@ export function formatPeriod(doc: Pick<PublicLawsuitDoc, 'recruitmentStart' | 'r
 export function stageIndex(stage: unknown): number {
   const value = typeof stage === 'number' && Number.isFinite(stage) ? Math.round(stage) : 1
   return Math.min(4, Math.max(1, value))
+}
+
+/** 상세 페이지 공통 조회 조건 — 목록과 같은 공개 게이트를 slug에 적용한다. */
+export function publicLawsuitBySlugWhere(slug: string): Where {
+  return {
+    and: [
+      { slug: { equals: slug } },
+      { publicationStatus: { equals: 'published' } },
+      { deletedAt: { exists: false } },
+    ],
+  }
 }
