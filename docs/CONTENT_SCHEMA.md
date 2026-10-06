@@ -39,7 +39,7 @@ Payload REST API를 사용한다. 익명 읽기 예: `GET /api/lawsuits`, `GET /
 - 새 마이그레이션은 `npm run payload:migrate:create`로 생성하고 검토한다.
 - 적용은 전용 `classaction` 데이터베이스에 대해 `npm run payload:migrate`로 한다. 다른 서비스 데이터가 있는 `color_cms`에는 적용하지 않는다.
 - `npm run seed`는 사이트 기본 설정만 최초 생성한다. 관리자 계정과 법률/사건 콘텐츠는 만들지 않는다.
-- 현재 공유 `classaction` DB의 접속 계정은 읽기 전용으로 확인됐다. 로컬 빈 `classaction_test` DB에서 마이그레이션과 seed를 검증했으며 공유 DB 적용은 쓰기 권한 발급 후 수행한다.
+- 공유 `dev.devfor.link/classaction` DB에서 마이그레이션을 적용하고 재실행해 pending 변경이 없음을 확인했다. seed를 두 번 실행해도 `site_settings`는 1건이며, 사용자/사건/공지/FAQ/팝업/배너 데이터는 생성되지 않는다. REST 공개 조회는 200, 익명 `/api/users` 및 `/api/audit-logs`는 403을 반환한다.
 - 단위/스키마 테스트: `npm test`. REST 통합 검증: 스키마 적용된 격리 DB를 대상으로 `RUN_DB_INTEGRATION=1 DATABASE_URL=... npm run test:integration`.
 
 ## 다음 연동

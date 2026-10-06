@@ -21,9 +21,9 @@
 
 현재 `origin`은 Forgejo SSH 원격으로 확인했다. Forgejo Actions runner 활성화 여부는 확인할 수 없어 workflow가 실제 원격에서 실행되는지 설정 후 검증해야 한다. CI는 test→lint→typecheck→build를 모두 통과해야 한다.
 
-전용 DB `classaction`은 dev 서버에서 확인했으며 비어 있다. 현재 저장소 `.env`의 접속 계정은 이 DB에서 읽기 전용이라 마이그레이션을 적용하지 않았다. 권한이 있는 애플리케이션 계정을 발급/설정한 후에만 공유 DB에 스키마를 적용한다. `color_cms` DB는 기존 다른 Payload 앱의 데이터가 있으므로 사용하지 않는다.
+전용 DB `classaction`은 `dev.devfor.link`에서 사용한다. 현재 `.env` 설정의 `classaction` 역할에는 `public` 스키마 생성 권한이 있으며 BASE-002 마이그레이션을 적용하고 재실행까지 확인했다. `color_cms` DB는 기존 다른 Payload 앱의 데이터가 있으므로 사용하지 않는다.
 
-현재 검증: `npm run test`, `npm run lint`, `npm run typecheck`, `npm run build` (Webpack) 통과. 격리된 로컬 `classaction_test`에서 REST 보안 통합 테스트도 통과한다. `dev.devfor.link` DNS 및 TCP 5432 연결을 확인했고 read-only `SELECT 1` 쿼리가 성공했다. `npm audit --omit=dev --audit-level=high`는 high 이상 취약점 기준을 통과했지만 Payload의 `drizzle-kit` 의존 경로에 개발 서버 요청 노출 관련 esbuild moderate 경고 5건이 남는다. 감사 데이터 기준 해당 경로에 수정 버전이 없고 빌드된 앱 요청 경로에는 포함되지 않는다. 의존성 업데이트 때 다시 확인한다.
+현재 검증: `npm run test`, `npm run lint`, `npm run typecheck`, `npm run build` (Webpack) 통과. 격리된 로컬 `classaction_test`에서 REST 보안 통합 테스트도 통과한다. 공유 `classaction` DB에 마이그레이션 적용/재실행과 seed 2회 실행을 확인했다. 실제 공유 DB를 연결한 공개 사건/공지/FAQ/팝업/배너 API는 200, 익명 사용자/감사 API는 403을 반환했다. `npm audit --omit=dev --audit-level=high`는 high 이상 취약점 기준을 통과했지만 Payload의 `drizzle-kit` 의존 경로에 개발 서버 요청 노출 관련 esbuild moderate 경고 5건이 남는다. 감사 데이터 기준 해당 경로에 수정 버전이 없고 빌드된 앱 요청 경로에는 포함되지 않는다. 의존성 업데이트 때 다시 확인한다.
 
 ## 배포 환경 경계
 
