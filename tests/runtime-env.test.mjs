@@ -67,6 +67,27 @@ test('rejects partial MinIO configuration without printing credential values', (
   )
 })
 
+test('rejects MinIO URLs that carry embedded credentials', () => {
+  const base = {
+    MINIO_ENDPOINT: 'http://127.0.0.1:9000',
+    MINIO_PUBLIC_URL: 'https://media.example.test',
+    MINIO_BUCKET: 'classaction-media',
+    MINIO_ACCESS_KEY: 'local-user',
+    MINIO_SECRET_KEY: 'local-secret-key',
+  }
+  for (const key of ['MINIO_ENDPOINT', 'MINIO_PUBLIC_URL']) {
+    assert.throws(
+      () => readMinioConfig({ ...base, [key]: 'https://media-user:media-secret@media.example.test' }),
+      (error) => {
+        assert.match(error.message, new RegExp(key))
+        assert.doesNotMatch(error.message, /media-secret/)
+        return true
+      },
+      `${key} must not accept userinfo credentials`,
+    )
+  }
+})
+
 test('builds stable public MinIO URLs with encoded filenames', () => {
   const storage = readMinioConfig({
     MINIO_ENDPOINT: 'http://127.0.0.1:9000',

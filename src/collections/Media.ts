@@ -23,8 +23,16 @@ function detectImageType(data: Buffer): string | undefined {
   return undefined
 }
 
-export const prepareMediaUpload: CollectionBeforeOperationHook = ({ operation, req }) => {
-  if ((operation !== 'create' && operation !== 'update') || !req.file) return
+export const prepareMediaUpload: CollectionBeforeOperationHook = ({ operation, req, args }) => {
+  if (operation !== 'create' && operation !== 'update') return
+
+  const data = (args as { data?: { url?: string | null; filename?: string | null } } | undefined)?.data
+  if (!req.file) {
+    if (data?.url || data?.filename) {
+      throw new Error('Media must be added by direct file upload; remote URL fetches are not accepted.')
+    }
+    return
+  }
 
   const file = req.file as unknown as { name: string; mimetype?: string; mimeType?: string; data?: Buffer; size?: number }
   const bytes = file.data?.length ?? file.size ?? 0
@@ -82,6 +90,8 @@ export const Media: CollectionConfig = {
     ],
     adminThumbnail: 'thumbnail',
     formatOptions: { format: 'webp', options: { quality: 86 } },
+    crop: false,
+    focalPoint: false,
     pasteURL: false,
   },
   fields: [

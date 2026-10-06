@@ -33,6 +33,13 @@ export function readMinioConfig(env = process.env) {
     throw new Error('MINIO_ENDPOINT and MINIO_PUBLIC_URL must use HTTP or HTTPS')
   }
 
+  if (endpoint.username || endpoint.password) {
+    throw new Error('MINIO_ENDPOINT must not embed a username or password')
+  }
+  if (publicURL.username || publicURL.password) {
+    throw new Error('MINIO_PUBLIC_URL must not embed a username or password')
+  }
+
   return {
     endpoint: endpoint.toString().replace(/\/$/, ''),
     publicURL: publicURL.toString().replace(/\/$/, ''),

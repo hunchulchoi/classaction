@@ -120,7 +120,9 @@ test('media uploads are image-only, bounded, transformed and administrator-manag
   assert.equal(await create?.({ req: { user: admin } } as never), true)
   assert.equal(await update?.({ req: { user: editor } } as never), false)
   assert.equal(await remove?.({ req: { user: admin } } as never), false, 'referenced media must not be hard-deleted')
-  const upload = Media.upload as { mimeTypes?: string[]; imageSizes?: { name: string; width: number; height?: number; formatOptions?: { format: string } }[] }
+  const upload = Media.upload as { mimeTypes?: string[]; crop?: boolean; focalPoint?: boolean; imageSizes?: { name: string; width: number; height?: number; formatOptions?: { format: string } }[] }
+  assert.equal(upload.crop, false, 'admin cropping must stay disabled so stored bytes always match the WebP conversion')
+  assert.equal(upload.focalPoint, false, 'focal point edits would re-save non-WebP buffers under a .webp name')
   assert.equal(MAX_MEDIA_FILE_BYTES, 10 * 1024 * 1024)
   assert.deepEqual(MEDIA_REQUEST_LIMITS, {
     abortOnLimit: true,
@@ -167,5 +169,23 @@ test('media upload verifies image bytes and replaces client filenames with rando
     } as never),
     /10 MB/,
     'buffers larger than the upload cap must be rejected even when the signature is valid',
+  )
+})
+
+test('media upload rejects URL fetches that bypass file validation', () => {
+  for (const operation of ['create', 'update'] as const) {
+    assert.throws(
+      () => prepareMediaUpload({
+        operation,
+        args: { data: { alt: 'remote', url: 'https://attacker.example/huge.png', filename: 'huge.png' } },
+        req: {},
+      } as never),
+      /direct file upload/,
+      `${operation} must not accept remote URL fetches`,
+    )
+  }
+  assert.doesNotThrow(
+    () => prepareMediaUpload({ operation: 'create', args: { data: { alt: 'only' } }, req: {} } as never),
+    'file-less updates of non-file fields stay allowed',
   )
 })
