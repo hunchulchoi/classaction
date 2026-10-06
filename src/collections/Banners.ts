@@ -16,6 +16,7 @@ export const Banners: CollectionConfig = {
   fields: [
     { name: 'title', type: 'text', required: true },
     { name: 'body', type: 'textarea' },
+    { name: 'image', type: 'relationship', relationTo: 'media' },
     { name: 'position', type: 'select', required: true, options: [
       { label: '상단', value: 'top' },
       { label: '메인', value: 'hero' },

@@ -15,6 +15,8 @@
 3. `npm ci`, `npm run dev`를 실행한다.
 4. 최초 관리자 생성 절차를 수행한 뒤 CMS 로그인은 `http://localhost:3000/admin/login`에서 한다.
 
+이미지 저장은 MinIO를 사용한다. 로컬 개발은 `docker compose up -d minio minio-setup`으로 MinIO와 `classaction-media` 버킷을 실행한다. `.env.example`의 `MINIO_*`는 로컬 기본값이며, production은 별도 endpoint·공개 URL·버킷·앱 전용 자격 증명을 지정해야 한다. MinIO endpoint는 서버 연결용이고 공개 URL은 브라우저 다운로드용이므로 배포에서 각 주소를 구분한다.
+
 로컬 PostgreSQL이 별도로 필요할 때는 `.env.local`의 `POSTGRES_*` 값을 채우고 `docker compose --env-file .env.local up -d postgres`로 실행한다. 이때 `DATABASE_URL`은 `localhost:5432/classaction`으로 지정한다.
 
 컬렉션 스키마 변경은 `npm run payload:migrate:create`로 마이그레이션 파일을 생성하고 코드 리뷰 후 `npm run payload:migrate`로 적용한다. 개발 중 자동 schema push는 `push: false`로 꺼 두었다. 초기 사이트 설정은 `npm run seed`로 넣으며 사건 샘플이나 관리자 계정은 만들지 않는다. 관리자는 비밀 환경 변수 설정 후 `npm run admin:create-first`로 한 번 생성한다.

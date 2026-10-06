@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { spawn } from 'node:child_process'
+import { createServer } from 'node:http'
 import { setTimeout as delay } from 'node:timers/promises'
 import test from 'node:test'
+import sharp from 'sharp'
 import pg from 'pg'
 import nextEnv from '@next/env'
 
@@ -21,6 +23,7 @@ test('unauthenticated REST API filters content and hides user and audit data', {
   const testPassword = `${crypto.randomUUID()}-${crypto.randomUUID()}`
   const editorPassword = `${crypto.randomUUID()}-${crypto.randomUUID()}`
   let createdLawsuitId: number | undefined
+  let createdMediaId: number | undefined
   const now = Date.now()
   await client.connect()
   const existingUsers = await client.query('SELECT count(*) FROM users')
@@ -57,11 +60,47 @@ test('unauthenticated REST API filters content and hides user and audit data', {
   )
 
   let server: ReturnType<typeof spawn> | undefined
+  const storedMediaObjects = new Map<string, Buffer>()
+  const objectStore = createServer((request, response) => {
+    const chunks: Buffer[] = []
+    request.on('data', (chunk: Buffer) => chunks.push(chunk))
+    request.on('end', () => {
+      const objectKey = new URL(request.url ?? '/', 'http://s3.local').pathname
+      if (request.method === 'PUT') {
+        storedMediaObjects.set(objectKey, Buffer.concat(chunks))
+        response.writeHead(200, { ETag: '"integration-object"' }).end()
+        return
+      }
+      const object = storedMediaObjects.get(objectKey)
+      if (!object) {
+        response.writeHead(404).end()
+        return
+      }
+      response.writeHead(200, { 'content-type': 'image/webp', 'content-length': object.length })
+      response.end(request.method === 'HEAD' ? undefined : object)
+    })
+  })
+  let objectStoreURL: string
   try {
+    await new Promise<void>((resolve) => objectStore.listen(0, '127.0.0.1', resolve))
+    const objectStoreAddress = objectStore.address()
+    assert.ok(objectStoreAddress && typeof objectStoreAddress !== 'string')
+    objectStoreURL = `http://127.0.0.1:${objectStoreAddress.port}`
     server = spawn(
       process.execPath,
       ['node_modules/next/dist/bin/next', 'dev', '--webpack', '--hostname', '127.0.0.1', '--port', '3197'],
-      { cwd: process.cwd(), env: process.env, stdio: 'ignore' },
+      {
+        cwd: process.cwd(),
+        env: {
+          ...process.env,
+          MINIO_ENDPOINT: objectStoreURL,
+          MINIO_PUBLIC_URL: objectStoreURL,
+          MINIO_BUCKET: 'classaction-media',
+          MINIO_ACCESS_KEY: 'integration-access',
+          MINIO_SECRET_KEY: 'integration-secret',
+        },
+        stdio: 'ignore',
+      },
     )
     const baseURL = 'http://127.0.0.1:3197'
     const deadline = Date.now() + 45_000
@@ -100,6 +139,13 @@ test('unauthenticated REST API filters content and hides user and audit data', {
       const response = await fetch(`${baseURL}${endpoint}`)
       assert.equal(response.status, 403, `${endpoint} must reject anonymous reads`)
     }
+
+    const anonymousMediaUpload = await fetch(`${baseURL}/api/media`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ alt: 'Unauthenticated upload attempt' }),
+    })
+    assert.equal(anonymousMediaUpload.status, 403, 'anonymous requests must not upload media')
 
     const passwordRecovery = await fetch(`${baseURL}/api/users/forgot-password`, {
       method: 'POST',
@@ -149,6 +195,30 @@ test('unauthenticated REST API filters content and hides user and audit data', {
     assert.ok(registration.user?.id)
     const authorization = { authorization: `JWT ${registration.token}` }
 
+    const uploadForm = new FormData()
+    uploadForm.append('_payload', JSON.stringify({ alt: 'Integration sample image' }))
+    uploadForm.append(
+      'file',
+      new Blob([await sharp({ create: { width: 1600, height: 900, channels: 3, background: '#224466' } }).png().toBuffer()], { type: 'image/png' }),
+      'integration sample.png',
+    )
+    const mediaUpload = await fetch(`${baseURL}/api/media`, {
+      method: 'POST',
+      headers: authorization,
+      body: uploadForm,
+    })
+    const mediaUploadBody = await mediaUpload.clone().text()
+    assert.equal(mediaUpload.status, 201, `administrators can upload an allowed image: ${mediaUploadBody}`)
+    const mediaResult = await mediaUpload.json() as { doc: { id: number; url: string; sizes?: Record<string, { url?: string }> } }
+    createdMediaId = mediaResult.doc.id
+    assert.match(mediaResult.doc.url, new RegExp(`^${objectStoreURL}/classaction-media/media/`))
+    assert.ok(storedMediaObjects.size >= 4, `original and optimized image variants must be written to S3-compatible storage; wrote ${storedMediaObjects.size}: ${[...storedMediaObjects.keys()].join(', ')}`)
+    const publicMediaList = await fetch(`${baseURL}/api/media?where[alt][equals]=Integration%20sample%20image`)
+    assert.equal(publicMediaList.status, 200, 'public content can resolve image metadata from the media collection')
+    const persistedImage = await fetch(mediaResult.doc.url)
+    assert.equal(persistedImage.status, 200, 'the returned MinIO-style URL must retrieve the stored object')
+    assert.equal(Number(persistedImage.headers.get('content-length')), storedMediaObjects.get(new URL(mediaResult.doc.url).pathname)?.length)
+
     const editorCreate = await fetch(`${baseURL}/api/users`, {
       method: 'POST',
       headers: { ...authorization, 'content-type': 'application/json' },
@@ -163,6 +233,12 @@ test('unauthenticated REST API filters content and hides user and audit data', {
     assert.equal(editorLogin.status, 200)
     const editorSession = await editorLogin.json() as { token: string }
     const editorAuthorization = { authorization: `JWT ${editorSession.token}` }
+    const editorMediaCreate = await fetch(`${baseURL}/api/media`, {
+      method: 'POST',
+      headers: { ...editorAuthorization, 'content-type': 'application/json' },
+      body: JSON.stringify({ alt: 'Editor upload attempt' }),
+    })
+    assert.equal(editorMediaCreate.status, 403, 'editors cannot upload media')
 
     const editorUsers = await fetch(`${baseURL}/api/users?limit=100`, { headers: editorAuthorization })
     assert.equal(editorUsers.status, 200)
@@ -395,6 +471,7 @@ test('unauthenticated REST API filters content and hides user and audit data', {
       ])
       if (server.exitCode === null) server.kill('SIGKILL')
     }
+    await new Promise<void>((resolve) => objectStore.close(() => resolve()))
     await client.query('DELETE FROM notices WHERE slug LIKE $1', [`${prefix}%`])
     await client.query("DELETE FROM audit_logs WHERE resource = 'lawsuits' AND resource_id IN (SELECT id::text FROM lawsuits WHERE slug LIKE $1)", [`${prefix}%`])
     await client.query('DELETE FROM lawsuits WHERE slug LIKE $1', [`${prefix}%`])
@@ -402,6 +479,12 @@ test('unauthenticated REST API filters content and hides user and audit data', {
     await client.query('DELETE FROM banners WHERE title LIKE $1', [`${prefix}%`])
     if (createdLawsuitId) {
       await client.query('DELETE FROM audit_logs WHERE resource_id = $1', [String(createdLawsuitId)])
+    }
+    if (createdMediaId) {
+      await client.query('DELETE FROM lawsuits_rels WHERE media_id = $1', [createdMediaId])
+      await client.query('DELETE FROM notices_rels WHERE media_id = $1', [createdMediaId])
+      await client.query('DELETE FROM faqs_rels WHERE media_id = $1', [createdMediaId])
+      await client.query('DELETE FROM media WHERE id = $1', [createdMediaId])
     }
     await client.query('DELETE FROM users_sessions WHERE _parent_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${prefix}%`])
     await client.query('DELETE FROM users WHERE email LIKE $1', [`${prefix}%`])

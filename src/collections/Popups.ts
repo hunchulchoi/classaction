@@ -15,6 +15,7 @@ export const Popups: CollectionConfig = {
   fields: [
     { name: 'title', type: 'text', required: true },
     { name: 'body', type: 'textarea' },
+    { name: 'image', type: 'relationship', relationTo: 'media' },
     {
       name: 'startAt',
       type: 'date',

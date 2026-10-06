@@ -16,6 +16,7 @@ export const FAQs: CollectionConfig = {
   fields: [
     { name: 'question', type: 'text', required: true },
     { name: 'answer', type: 'json', required: true },
+    { name: 'bodyMedia', type: 'relationship', relationTo: 'media', hasMany: true },
     { name: 'lawsuit', type: 'relationship', relationTo: 'lawsuits', index: true },
     { name: 'sortOrder', type: 'number', required: true, defaultValue: 0, min: 0, index: true },
     {

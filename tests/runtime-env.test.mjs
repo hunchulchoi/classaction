@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readRuntimeConfig } from '../src/config/runtime-env.mjs'
+import { buildMinioPublicFileURL, readMinioConfig, readRuntimeConfig } from '../src/config/runtime-env.mjs'
 
 const validEnv = {
   DATABASE_URL: 'postgres://classaction:local-only@localhost:5432/classaction',
@@ -35,5 +35,48 @@ test('rejects non-PostgreSQL URLs and short Payload secrets', () => {
   assert.throws(
     () => readRuntimeConfig({ ...validEnv, PAYLOAD_SECRET: 'short' }),
     /32/,
+  )
+})
+
+test('reads MinIO S3 endpoint, public URL and credentials without exposing the secret', () => {
+  const storage = readMinioConfig({
+    MINIO_ENDPOINT: 'http://127.0.0.1:9000',
+    MINIO_PUBLIC_URL: 'https://media.example.test/classaction-media',
+    MINIO_BUCKET: 'classaction-media',
+    MINIO_ACCESS_KEY: 'local-user',
+    MINIO_SECRET_KEY: 'local-secret-key',
+  })
+  assert.deepEqual(storage, {
+    endpoint: 'http://127.0.0.1:9000',
+    publicURL: 'https://media.example.test/classaction-media',
+    bucket: 'classaction-media',
+    accessKey: 'local-user',
+    secretKey: 'local-secret-key',
+    forcePathStyle: true,
+  })
+})
+
+test('rejects partial MinIO configuration without printing credential values', () => {
+  assert.throws(
+    () => readMinioConfig({ MINIO_ENDPOINT: 'http://minio:9000', MINIO_ACCESS_KEY: 'private-access-key' }),
+    (error) => {
+      assert.match(error.message, /MINIO_PUBLIC_URL/)
+      assert.doesNotMatch(error.message, /private-access-key/)
+      return true
+    },
+  )
+})
+
+test('builds stable public MinIO URLs with encoded filenames', () => {
+  const storage = readMinioConfig({
+    MINIO_ENDPOINT: 'http://127.0.0.1:9000',
+    MINIO_PUBLIC_URL: 'https://media.example.test',
+    MINIO_BUCKET: 'classaction-media',
+    MINIO_ACCESS_KEY: 'local-user',
+    MINIO_SECRET_KEY: 'local-secret-key',
+  })
+  assert.equal(
+    buildMinioPublicFileURL(storage, { prefix: 'media', filename: 'bad name.png' }),
+    'https://media.example.test/classaction-media/media/bad%20name.png',
   )
 })

@@ -74,6 +74,7 @@ export interface Config {
     popups: Popup;
     banners: Banner;
     'audit-logs': AuditLog;
+    media: Media;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -88,6 +89,7 @@ export interface Config {
     popups: PopupsSelect<false> | PopupsSelect<true>;
     banners: BannersSelect<false> | BannersSelect<true>;
     'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -167,6 +169,11 @@ export interface Lawsuit {
   title: string;
   slug: string;
   summary?: string | null;
+  /**
+   * 대표 이미지는 1200×630 비율을 권장합니다.
+   */
+  featuredImage?: (number | null) | Media;
+  bodyMedia?: (number | Media)[] | null;
   recruitmentDeadline?: string | null;
   recruitmentStatus: 'recruiting' | 'recruitmentClosed' | 'inProgress' | 'concluded';
   stage: number;
@@ -194,12 +201,65 @@ export interface Lawsuit {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * 이미지를 보지 못하는 이용자를 위한 설명입니다.
+   */
+  alt: string;
+  caption?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    body?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "notices".
  */
 export interface Notice {
   id: number;
   title: string;
   slug: string;
+  featuredImage?: (number | null) | Media;
+  bodyMedia?: (number | Media)[] | null;
   lawsuit?: (number | null) | Lawsuit;
   contentBlocks?:
     | {
@@ -236,6 +296,7 @@ export interface Faq {
     | number
     | boolean
     | null;
+  bodyMedia?: (number | Media)[] | null;
   lawsuit?: (number | null) | Lawsuit;
   sortOrder: number;
   publicationStatus: 'draft' | 'published' | 'private';
@@ -256,6 +317,7 @@ export interface Popup {
   id: number;
   title: string;
   body?: string | null;
+  image?: (number | null) | Media;
   startAt: string;
   endAt: string;
   publicationStatus: 'draft' | 'published' | 'private';
@@ -276,6 +338,7 @@ export interface Banner {
   id: number;
   title: string;
   body?: string | null;
+  image?: (number | null) | Media;
   position: 'top' | 'hero' | 'bottom';
   sortOrder: number;
   destinationUrl?: string | null;
@@ -374,6 +437,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audit-logs';
         value: number | AuditLog;
+      } | null)
+    | ({
+        relationTo: 'media';
+        value: number | Media;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -449,6 +516,8 @@ export interface LawsuitsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   summary?: T;
+  featuredImage?: T;
+  bodyMedia?: T;
   recruitmentDeadline?: T;
   recruitmentStatus?: T;
   stage?: T;
@@ -470,6 +539,8 @@ export interface LawsuitsSelect<T extends boolean = true> {
 export interface NoticesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
+  featuredImage?: T;
+  bodyMedia?: T;
   lawsuit?: T;
   contentBlocks?: T;
   publicationStatus?: T;
@@ -486,6 +557,7 @@ export interface NoticesSelect<T extends boolean = true> {
 export interface FaqsSelect<T extends boolean = true> {
   question?: T;
   answer?: T;
+  bodyMedia?: T;
   lawsuit?: T;
   sortOrder?: T;
   publicationStatus?: T;
@@ -502,6 +574,7 @@ export interface FaqsSelect<T extends boolean = true> {
 export interface PopupsSelect<T extends boolean = true> {
   title?: T;
   body?: T;
+  image?: T;
   startAt?: T;
   endAt?: T;
   publicationStatus?: T;
@@ -518,6 +591,7 @@ export interface PopupsSelect<T extends boolean = true> {
 export interface BannersSelect<T extends boolean = true> {
   title?: T;
   body?: T;
+  image?: T;
   position?: T;
   sortOrder?: T;
   destinationUrl?: T;
@@ -544,6 +618,61 @@ export interface AuditLogsSelect<T extends boolean = true> {
   afterData?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
+  caption?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumbnail?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        card?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        body?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -16,6 +16,8 @@ export const Lawsuits: CollectionConfig = {
     { name: 'title', type: 'text', required: true, index: true },
     { name: 'slug', type: 'text', required: true, unique: true, index: true },
     { name: 'summary', type: 'textarea' },
+    { name: 'featuredImage', type: 'relationship', relationTo: 'media', admin: { description: '대표 이미지는 1200×630 비율을 권장합니다.' } },
+    { name: 'bodyMedia', type: 'relationship', relationTo: 'media', hasMany: true },
     {
       name: 'recruitmentDeadline',
       type: 'date',

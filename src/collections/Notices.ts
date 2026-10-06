@@ -15,6 +15,8 @@ export const Notices: CollectionConfig = {
   fields: [
     { name: 'title', type: 'text', required: true, index: true },
     { name: 'slug', type: 'text', required: true, unique: true, index: true },
+    { name: 'featuredImage', type: 'relationship', relationTo: 'media' },
+    { name: 'bodyMedia', type: 'relationship', relationTo: 'media', hasMany: true },
     { name: 'lawsuit', type: 'relationship', relationTo: 'lawsuits', index: true },
     { name: 'contentBlocks', type: 'json', defaultValue: [] },
     {

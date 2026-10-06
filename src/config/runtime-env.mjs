@@ -1,4 +1,53 @@
 const MIN_PAYLOAD_SECRET_LENGTH = 32
+const LOCAL_MINIO_DEFAULTS = {
+  MINIO_ENDPOINT: 'http://127.0.0.1:9000',
+  MINIO_PUBLIC_URL: 'http://127.0.0.1:9000',
+  MINIO_BUCKET: 'classaction-media',
+  MINIO_ACCESS_KEY: 'classaction-local',
+  MINIO_SECRET_KEY: 'classaction-local-secret',
+}
+
+/** @param {NodeJS.ProcessEnv} [env] @returns {{ endpoint: string, publicURL: string, bucket: string, accessKey: string, secretKey: string, forcePathStyle: true }} */
+export function readMinioConfig(env = process.env) {
+  const configured = ['MINIO_ENDPOINT', 'MINIO_PUBLIC_URL', 'MINIO_BUCKET', 'MINIO_ACCESS_KEY', 'MINIO_SECRET_KEY']
+  const hasAnySetting = configured.some((name) => env[name]?.trim())
+  const values = hasAnySetting || env.NODE_ENV === 'production'
+    ? Object.fromEntries(configured.map((name) => [name, env[name]?.trim()]))
+    : LOCAL_MINIO_DEFAULTS
+  const missing = configured.filter((name) => !values[name])
+
+  if (missing.length > 0) {
+    throw new Error(`Missing required MinIO environment variable(s): ${missing.join(', ')}`)
+  }
+
+  let endpoint
+  let publicURL
+  try {
+    endpoint = new URL(values.MINIO_ENDPOINT)
+    publicURL = new URL(values.MINIO_PUBLIC_URL)
+  } catch {
+    throw new Error('MINIO_ENDPOINT and MINIO_PUBLIC_URL must be valid absolute URLs')
+  }
+
+  if (!['http:', 'https:'].includes(endpoint.protocol) || !['http:', 'https:'].includes(publicURL.protocol)) {
+    throw new Error('MINIO_ENDPOINT and MINIO_PUBLIC_URL must use HTTP or HTTPS')
+  }
+
+  return {
+    endpoint: endpoint.toString().replace(/\/$/, ''),
+    publicURL: publicURL.toString().replace(/\/$/, ''),
+    bucket: values.MINIO_BUCKET,
+    accessKey: values.MINIO_ACCESS_KEY,
+    secretKey: values.MINIO_SECRET_KEY,
+    forcePathStyle: true,
+  }
+}
+
+/** @param {{ publicURL: string, bucket: string }} storage @param {{ filename: string, prefix?: string }} file */
+export function buildMinioPublicFileURL(storage, file) {
+  const key = [...(file.prefix ? [file.prefix] : []), file.filename].map(encodeURIComponent).join('/')
+  return `${storage.publicURL}/${encodeURIComponent(storage.bucket)}/${key}`
+}
 
 /**
  * @param {NodeJS.ProcessEnv} env

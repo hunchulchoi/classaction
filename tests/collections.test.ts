@@ -5,6 +5,7 @@ import { AuditLogs } from '../src/collections/AuditLogs'
 import { Banners } from '../src/collections/Banners'
 import { FAQs } from '../src/collections/FAQs'
 import { Lawsuits } from '../src/collections/Lawsuits'
+import { MEDIA_REQUEST_LIMITS, MAX_MEDIA_FILE_BYTES, Media, prepareMediaUpload } from '../src/collections/Media'
 import { Notices } from '../src/collections/Notices'
 import { Popups } from '../src/collections/Popups'
 import { Users } from '../src/collections/Users'
@@ -21,10 +22,19 @@ test('lawsuit schema keeps its public status, recruitment status and stage indep
   assert.equal(field(Lawsuits, 'publicationStatus')?.type, 'select')
   assert.equal(field(Lawsuits, 'deletedAt')?.type, 'date')
   assert.equal(field(Lawsuits, 'contentBlocks')?.type, 'json')
+  assert.equal(field(Lawsuits, 'featuredImage')?.type, 'relationship')
+  assert.equal(field(Lawsuits, 'featuredImage')?.relationTo, 'media')
+  assert.equal(field(Lawsuits, 'bodyMedia')?.relationTo, 'media')
+  assert.equal(field(Lawsuits, 'bodyMedia')?.hasMany, true)
 })
 
 test('notices and FAQs can relate to lawsuits and FAQs have stable ordering', () => {
   assert.equal(field(Notices, 'lawsuit')?.type, 'relationship')
+  assert.equal(field(Notices, 'featuredImage')?.relationTo, 'media')
+  assert.equal(field(Notices, 'bodyMedia')?.hasMany, true)
+  assert.equal(field(FAQs, 'bodyMedia')?.hasMany, true)
+  assert.equal(field(Popups, 'image')?.relationTo, 'media')
+  assert.equal(field(Banners, 'image')?.relationTo, 'media')
   assert.equal(field(FAQs, 'lawsuit')?.type, 'relationship')
   assert.equal(field(FAQs, 'sortOrder')?.index, true)
   assert.equal(FAQs.defaultSort, 'sortOrder')
@@ -92,4 +102,70 @@ test('user role defaults to editor and is an admin-managed field', () => {
   assert.equal(access.create, access.update)
   assert.equal(Users.admin?.hidden instanceof Function, true)
   assert.equal(AuditLogs.admin?.hidden instanceof Function, true)
+})
+
+test('media uploads are image-only, bounded, transformed and administrator-managed', async () => {
+  const read = Media.access?.read
+  const create = Media.access?.create
+  const update = Media.access?.update
+  const remove = Media.access?.delete
+  assert.equal(typeof read, 'function')
+  assert.equal(typeof create, 'function')
+  assert.equal(typeof update, 'function')
+  assert.equal(typeof remove, 'function')
+  const admin = { id: 1, role: 'admin', _sid: 'active', sessions: [{ id: 'active', expiresAt: new Date(Date.now() + 60_000).toISOString() }] }
+  const editor = { ...admin, id: 2, role: 'editor' }
+  assert.equal(await create?.({ req: { user: null } } as never), false)
+  assert.equal(await create?.({ req: { user: editor } } as never), false)
+  assert.equal(await create?.({ req: { user: admin } } as never), true)
+  assert.equal(await update?.({ req: { user: editor } } as never), false)
+  assert.equal(await remove?.({ req: { user: admin } } as never), false, 'referenced media must not be hard-deleted')
+  const upload = Media.upload as { mimeTypes?: string[]; imageSizes?: { name: string; width: number; height?: number; formatOptions?: { format: string } }[] }
+  assert.equal(MAX_MEDIA_FILE_BYTES, 10 * 1024 * 1024)
+  assert.deepEqual(MEDIA_REQUEST_LIMITS, {
+    abortOnLimit: true,
+    requestSizeLimit: 12 * 1024 * 1024,
+    limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  })
+  assert.deepEqual(upload.mimeTypes, ['image/jpeg', 'image/png', 'image/webp'])
+  assert.deepEqual(upload.imageSizes?.map(({ name, width, height }) => ({ name, width, height })), [
+    { name: 'thumbnail', width: 400, height: 300 },
+    { name: 'card', width: 1200, height: 630 },
+    { name: 'body', width: 1600, height: undefined },
+  ])
+  assert.ok(upload.imageSizes?.every(({ formatOptions }) => formatOptions?.format === 'webp'))
+})
+
+test('media upload verifies image bytes and replaces client filenames with random keys', () => {
+  const file = {
+    name: '../../user supplied name.png',
+    mimetype: 'image/png',
+    data: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+  }
+  prepareMediaUpload({ operation: 'create', req: { file } } as never)
+  assert.match(file.name, /^[0-9a-f-]{36}\.png$/)
+
+  assert.throws(
+    () => prepareMediaUpload({
+      operation: 'create',
+      req: { file: { ...file, name: 'fake.png', mimetype: 'image/png', data: Buffer.from('not an image') } },
+    } as never),
+    /valid JPEG, PNG, or WebP/,
+  )
+  assert.throws(
+    () => prepareMediaUpload({
+      operation: 'create',
+      req: { file: { name: 'fake.svg', mimetype: 'image/svg+xml', data: Buffer.from('<svg/>') } },
+    } as never),
+    /valid JPEG, PNG, or WebP/,
+  )
+  const oversizedPng = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(MAX_MEDIA_FILE_BYTES)])
+  assert.throws(
+    () => prepareMediaUpload({
+      operation: 'create',
+      req: { file: { name: 'big.png', mimetype: 'image/png', data: oversizedPng } },
+    } as never),
+    /10 MB/,
+    'buffers larger than the upload cap must be rejected even when the signature is valid',
+  )
 })
