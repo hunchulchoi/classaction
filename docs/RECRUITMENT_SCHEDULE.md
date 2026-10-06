@@ -22,7 +22,7 @@
 
 ## 검증 상태
 
-- `tests/recruitment.test.ts` 8개: KST 경계 환산(윤년/월말/무효 입력), 경계 시각 마감 판정, 다른 상태 불변, 정렬 순서·동률, CTA 6개 차단 조건, where 형태, afterRead 훅, 태스크 핸들러/재시도/스케줄.
+- `tests/recruitment.test.ts` 12개: KST 경계 환산(윤년/월말/무효 입력), 경계 시각 마감 판정, 다른 상태 불변, 정렬 순서·동률, CTA 6개 차단 조건, where 형태, afterRead 훅, 태스크 핸들러/재시도/스케줄.
 - 로컬 DB 검증: 과거 기한 문서 생성 → `payload.jobs.queue`+`run` → `status: success` · 시스템 감사 기록 생성 확인 → 후속 실행은 매칭 0건(멱등).
 - `npm test` 56개, typecheck, lint, build 통과.
 - 운영 참고: 크론은 Payload 초기화(`initReq(cron:true)`, 첫 요청 시점) 후 살아 있는 프로세스에서 자체 실행된다.
