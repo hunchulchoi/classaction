@@ -943,6 +943,14 @@ export interface SiteSetting {
   mainCtaEnabled?: boolean | null;
   mainCtaLabel?: string | null;
   mainCtaUrl?: string | null;
+  legalName: string;
+  representative?: string | null;
+  address?: string | null;
+  businessNumber?: string | null;
+  /**
+   * 발주처 법무 담당 검토 문구로 교체하세요.
+   */
+  legalNote?: string | null;
   bannerDisplayLimit: number;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -976,6 +984,11 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   mainCtaEnabled?: T;
   mainCtaLabel?: T;
   mainCtaUrl?: T;
+  legalName?: T;
+  representative?: T;
+  address?: T;
+  businessNumber?: T;
+  legalNote?: T;
   bannerDisplayLimit?: T;
   updatedAt?: T;
   createdAt?: T;

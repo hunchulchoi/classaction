@@ -7,6 +7,7 @@ import * as migration_20261006_124435_add_deleted_by from './20261006_124435_add
 import * as migration_20261006_125014_add_lawsuit_category_period from './20261006_125014_add_lawsuit_category_period';
 import * as migration_20261006_125536_add_notice_case_number from './20261006_125536_add_notice_case_number';
 import * as migration_20261006_125718_add_versions_and_locks from './20261006_125718_add_versions_and_locks';
+import * as migration_20261006_130709_add_legal_footer_fields from './20261006_130709_add_legal_footer_fields';
 
 export const migrations = [
   {
@@ -52,6 +53,11 @@ export const migrations = [
   {
     up: migration_20261006_125718_add_versions_and_locks.up,
     down: migration_20261006_125718_add_versions_and_locks.down,
-    name: '20261006_125718_add_versions_and_locks'
+    name: '20261006_125718_add_versions_and_locks',
+  },
+  {
+    up: migration_20261006_130709_add_legal_footer_fields.up,
+    down: migration_20261006_130709_add_legal_footer_fields.down,
+    name: '20261006_130709_add_legal_footer_fields'
   },
 ];

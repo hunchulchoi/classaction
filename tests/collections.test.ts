@@ -211,3 +211,23 @@ test('media upload rejects URL fetches that bypass file validation', () => {
     'file-less updates of non-file fields stay allowed',
   )
 })
+
+test('site settings carries the legal footer fields with admin-only updates', async () => {
+  const { SiteSettings } = await import('../src/globals/SiteSettings')
+  const names = SiteSettings.fields.map((f) => ('name' in f ? f.name : undefined))
+  for (const field of ['legalName', 'representative', 'address', 'businessNumber', 'legalNote']) {
+    assert.ok(names.includes(field), `missing legal field ${field}`)
+  }
+  const update = SiteSettings.access?.update as (args: never) => boolean | Promise<boolean>
+  const session = (id: number, role: string) => ({
+    id,
+    role,
+    email: `${role}@x`,
+    _sid: 's1',
+    sessions: [{ id: 's1', expiresAt: new Date(Date.now() + 60_000).toISOString() }],
+  })
+  const editor = await update({ req: { user: session(1, 'editor') } } as never)
+  assert.equal(editor, false, 'editors must not change the locked footer')
+  const admin = await update({ req: { user: session(2, 'admin') } } as never)
+  assert.equal(admin, true)
+})

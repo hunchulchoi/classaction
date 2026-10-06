@@ -17,6 +17,11 @@ export const SiteSettings: GlobalConfig = {
     { name: 'mainCtaEnabled', type: 'checkbox', defaultValue: true },
     { name: 'mainCtaLabel', type: 'text', defaultValue: '참여 신청하기' },
     { name: 'mainCtaUrl', type: 'text', validate: (value: unknown) => isAllowedWebURL(value) || '링크는 http 또는 https 주소여야 합니다.' },
+    { name: 'legalName', type: 'text', label: '법인명', required: true, defaultValue: '법무법인 지향' },
+    { name: 'representative', type: 'text', label: '대표변호사' },
+    { name: 'address', type: 'text', label: '주소' },
+    { name: 'businessNumber', type: 'text', label: '사업자등록번호' },
+    { name: 'legalNote', type: 'textarea', label: '고지 문구', admin: { description: '발주처 법무 담당 검토 문구로 교체하세요.' } },
     {
       name: 'bannerDisplayLimit',
       type: 'number',

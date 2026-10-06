@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { getPayload } from 'payload'
+import { SiteFooter } from '@/components/public/SiteFooter'
 import config from '@/payload.config'
 import { comparePublicLawsuits } from '@/recruitment/status'
 import { PAGE_SIZE, filterLawsuits, parseLawsuitFilters, type PublicLawsuitDoc } from '@/lawsuits/public'
@@ -58,7 +59,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </section>
       )}
       <Pagination page={page} pages={pages} filters={filters} />
-      <footer className="site-footer">법무법인 지향 · 집단소송센터</footer>
+      <SiteFooter />
     </main>
   )
 }

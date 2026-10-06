@@ -26,3 +26,10 @@
 - `/notices/[slug]`: 사건번호 말머리·제목·게시일·본문 + 해당 사건 공지 섹션 복귀 링크.
 - `loading.tsx`는 `(home)` 그룹으로 이동 — 그룹 전체 Suspense 조기 플러시로 404 상태가 200이 되는 문제 차단.
 - 알려진 이슈: 이 Next 버전의 standalone 출력이 라우트 그룹 경로에서 client reference manifest를 못 찾아 `/notices/[slug]`가 500이 된다. `next start`는 정상. OPS-001 배포 결정 시 standalone vs `next start` 재검증 필요.
+
+## 공통 법인 고지 푸터 (WEB-003)
+
+- 법인 정보는 SiteSettings 글로벌(`legalName`·`representative`·`address`·`businessNumber`·`legalNote`)에만 둔다. 본문 컬렉션과 무관하므로 사건 삭제·수정과 무관하게 유지된다.
+- `update: canManageUsers`로 관리자만 변경(편집자 요청은 서버 거부), `SiteFooter` 서버 컴포넌트가 모든 공개 페이지에 동일 문구를 출력한다.
+- `padding-bottom: 72px + safe-area`로 향후 고정 CTA/배너와의 겹침을 예방한다.
+- 잔여: 발주처 법무 담당의 최종 문구 확정 필요(현재 기본값만 설정).

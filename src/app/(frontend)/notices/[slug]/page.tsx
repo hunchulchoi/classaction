@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
+import { SiteFooter } from '@/components/public/SiteFooter'
 import config from '@/payload.config'
 import { RichContent } from '@/components/RichContent'
 
@@ -69,7 +70,7 @@ export default async function NoticePage({ params }: { params: Promise<{ slug: s
       <p className="case-back">
         <Link href={back}>← {lawsuit?.title ? `${lawsuit.title} 공지로 돌아가기` : '사건 목록으로 돌아가기'}</Link>
       </p>
-      <footer className="site-footer">법무법인 지향 · 집단소송센터</footer>
+      <SiteFooter />
     </main>
   )
 }
