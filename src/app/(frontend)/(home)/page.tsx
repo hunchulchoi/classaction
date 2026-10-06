@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getPayload } from 'payload'
 import { SiteFooter } from '@/components/public/SiteFooter'
+import { CtaBar } from '@/components/public/CtaBar'
 import config from '@/payload.config'
 import { comparePublicLawsuits } from '@/recruitment/status'
 import { PAGE_SIZE, filterLawsuits, parseLawsuitFilters, type PublicLawsuitDoc } from '@/lawsuits/public'
@@ -59,6 +60,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </section>
       )}
       <Pagination page={page} pages={pages} filters={filters} />
+      <CtaBar />
       <SiteFooter />
     </main>
   )

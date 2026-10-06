@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { SiteFooter } from '@/components/public/SiteFooter'
+import { CtaBar } from '@/components/public/CtaBar'
 import config from '@/payload.config'
 import { publicLawsuitBySlugWhere } from '@/lawsuits/public'
 import { loadCaseContext } from '@/lawsuits/detail'
@@ -46,6 +47,7 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
         <Link className="admin-link" href="/admin/login">관리자</Link>
       </header>
       <CaseView doc={doc} faqItems={faqItems} noticeItems={noticeItems} now={new Date()} />
+      <CtaBar current={doc} />
       <p className="case-back">
         <Link href="/">← 사건 목록으로 돌아가기</Link>
       </p>

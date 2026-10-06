@@ -51,9 +51,15 @@ export function CaseView({
           {period ? <p className="card-period">모집 기간 {period}</p> : null}
           <Stepper stage={doc.stage} />
           {showApply ? (
-            <a className="cta-apply" href={doc.applicationUrl} target="_blank" rel="noopener noreferrer">
-              소송 참여 신청
-            </a>
+            <div className="cta-block">
+              <a className="cta-apply" href={doc.applicationUrl} target="_blank" rel="noopener noreferrer">
+                소송 참여 신청
+              </a>
+              <p className="cta-note">
+                신청은 외부 서비스(전자서명·폼)에서 진행되며, 신청자 정보는 이 사이트에 저장되지 않습니다.{' '}
+                <a href={doc.applicationUrl}>새 창이 열리지 않으면 여기를 눌러 주세요.</a>
+              </p>
+            </div>
           ) : null}
         </div>
       </section>
