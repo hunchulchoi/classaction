@@ -33,4 +33,4 @@
 - `tests/content-schema.test.ts`: 허용/위험 링크 프로토콜, 미지원 노드·마크·속성 제거, heading 레벨 정규화, 정제 결과의 실제 TipTap 스키마 적합성.
 - `tests/rich-content.test.ts`: 서버 렌더 출력의 구조·마크·링크 rel/target, 스크립트·이벤트 속성 미출력, 무효 입력의 빈 렌더.
 - `tests/collections.test.ts`: 세 컬렉션 필드의 에디터 컴포넌트 연결과 `beforeChange` 정제.
-- `npm test` 36개, typecheck, lint, build 통과.
+- `npm test` 37개, typecheck, lint, build 통과. 관리자 컬렉션 화면은 dev 서버에서 200으로 컴파일·마운트 경로를 확인했다. 툴바 상호작용·한글 IME·실제 붙여넣기의 브라우저 수동 검증은 관리자 계정 생성 후 별도 확인이 필요하다.
