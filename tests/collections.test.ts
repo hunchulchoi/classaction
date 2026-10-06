@@ -64,6 +64,9 @@ test('public content hides audit reasons and first admin registration is disable
   const firstRegister = endpoints.find(({ path, method }) => path === '/first-register' && method === 'post')
   assert.ok(firstRegister, 'the public initial registration endpoint must be overridden')
   assert.equal((await firstRegister.handler({} as never)).status, 403)
+  const forgotPassword = endpoints.find(({ path, method }) => path === '/forgot-password' && method === 'post')
+  assert.ok(forgotPassword, 'password recovery must not use Payload console email fallback')
+  assert.equal((await forgotPassword.handler({} as never)).status, 503)
 })
 
 test('user authentication has bounded sessions, secure cookies and failed-login lockout', () => {

@@ -18,6 +18,11 @@ export const Users: CollectionConfig = {
   },
   endpoints: [
     {
+      path: '/forgot-password',
+      method: 'post',
+      handler: () => Response.json({ message: 'Password recovery is not configured. Contact the system administrator.' }, { status: 503 }),
+    },
+    {
       path: '/first-register',
       method: 'post',
       handler: () => Response.json({ message: 'Initial account creation is disabled.' }, { status: 403 }),

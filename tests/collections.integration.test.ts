@@ -98,6 +98,13 @@ test('unauthenticated REST API filters content and hides user and audit data', {
       assert.equal(response.status, 403, `${endpoint} must reject anonymous reads`)
     }
 
+    const passwordRecovery = await fetch(`${baseURL}/api/users/forgot-password`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: adminEmail }),
+    })
+    assert.equal(passwordRecovery.status, 503, 'unconfigured reset emails must not be logged by the default adapter')
+
     const publicUserCreate = await fetch(`${baseURL}/api/users`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
