@@ -66,12 +66,22 @@ function GroupListField({ field, value, onChange }: { field: Extract<FieldSpec, 
             {field.item.map((sub) => (
               <label key={sub.key}>
                 <span>{sub.label}</span>
-                <input
-                  type={sub.kind === 'date' ? 'date' : 'text'}
-                  value={(row[sub.key] as string) ?? ''}
-                  maxLength={sub.kind === 'date' ? 40 : MAX_FIELD_TEXT}
-                  onChange={(e) => update(index, sub.key, e.target.value)}
-                />
+                {sub.kind === 'select' ? (
+                  <select value={(row[sub.key] as string) ?? ''} onChange={(e) => update(index, sub.key, e.target.value)}>
+                    {sub.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type={sub.kind === 'date' ? 'date' : 'text'}
+                    value={(row[sub.key] as string) ?? ''}
+                    maxLength={sub.kind === 'date' ? 40 : MAX_FIELD_TEXT}
+                    onChange={(e) => update(index, sub.key, e.target.value)}
+                  />
+                )}
               </label>
             ))}
           </div>

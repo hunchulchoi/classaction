@@ -15,10 +15,10 @@
 
 | type | 라벨 | 필수 필드 |
 |---|---|---|
-| `timeline` | 사건 타임라인 | steps[]: date·title 필수 |
-| `damageList` | 유출 정보·피해 항목 | leaked+encrypted 합계 ≥1 |
-| `feeStructure` | 비용·참여 절차 안내 | preset(free/cost), items[]: label·value 필수 |
-| `faqList` | 자주 묻는 질문 | items[]: question·answer 필수 |
+| `timeline` | 사건 타임라인 | steps[]: title 필수, date 비우면 "일정 미정" (CMS-107) |
+| `damageList` | 유출 정보·피해 항목 | items[]: name+status(leaked/encrypted) 필수, 텍스트 배지 표시 (CMS-108) |
+| `feeStructure` | 비용·참여 절차 안내 | preset, items[]: label 필수·금액 비우면 "금액 별도 안내", steps[] 선택 (CMS-109) |
+| `faqList` | 자주 묻는 질문 | heading 선택 — 내용은 FAQs 컬렉션 단일 원본, 렌더 컨텍스트 주입 (CMS-110) |
 | `notices` | 사건별 공지 연동 | caseNumber 필수 |
 
 필드 종류: `text`, `date`, `select`, `stringList`(태그 입력), `groupList`(행 추가·삭제·순서 이동). 길이·개수 상한은 스펙이 강제한다(텍스트 500자, 태그 100자, 목록 50개).
@@ -31,8 +31,9 @@
 
 ## 공개 렌더러
 
-- `src/components/blocks/PresetBlockRenderer.tsx`: `blockType`별 최소 시맨틱 렌더(타임라인 `ol`, 유출/암호화 목록, 비용 `dl`, FAQ `details/summary`, 공지 링크 자리). 미지원 타입은 `pb-unsupported` fallback.
-- 상세 비주얼·인터랙션은 CMS-107~110과 WEB 계열 이슈가 이 계약 위에 구현한다. 중복 데이터 없이 레지스트리 정의를 재사용한다.
+- `src/components/blocks/PresetBlockRenderer.tsx`: `blockType`별 시맨틱 렌더 — 타임라인 `ol`(빈 날짜→"일정 미정"), 피해 항목 텍스트 배지(유출 확인/암호화, 색만으로 의미를 전달하지 않음), 비용 `dl`+절차 `ol`(빈 금액→"금액 별도 안내", 허위 무료 문구 없음), FAQ `details/summary` 아코디언(키보드 열기 지원), 미지원 타입은 `pb-unsupported` fallback.
+- `RichContent`는 `context` prop으로 `faqItems`를 받아 faqList 블록에 주입한다. 답변 문서는 같은 `RichContent`로 재귀 렌더해 저장 포맷·정제·렌더가 하나로 유지된다. `renderDoc` 재귀 함수가 컴포넌트 간 순환 import 없이 이를 구현한다.
+- 상세 비주얼은 WEB 계열 이슈가 pb-* 클래스를 스타일링한다.
 
 ## 검증 상태
 

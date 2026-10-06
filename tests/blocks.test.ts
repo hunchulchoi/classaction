@@ -48,43 +48,57 @@ test('block validate reports required field errors in Korean', () => {
   const timeline = getBlockDefinition('timeline')
   assert.ok(timeline.validateData(timeline.sanitizeData({ steps: [] })).length > 0, 'empty steps must fail')
   const errors = timeline.validateData(timeline.sanitizeData({ steps: [{ date: '', title: '', description: '' }] }))
-  assert.ok(errors.length >= 2, JSON.stringify(errors))
+  assert.ok(errors.length >= 1, JSON.stringify(errors))
   const valid = timeline.validateData(timeline.sanitizeData({ steps: [{ date: '2026-01-15', title: '접수', description: '' }] }))
   assert.deepEqual(valid, [])
+  assert.deepEqual(
+    timeline.validateData(timeline.sanitizeData({ steps: [{ date: '', title: '일정 미정 항목', description: '' }] })),
+    [],
+    '날짜 없는 항목도 허용 — 렌더러가 미정 표기',
+  )
 
   const damage = getBlockDefinition('damageList')
-  assert.ok(damage.validateData(damage.sanitizeData({ leaked: [], encrypted: [] })).length > 0)
-  assert.deepEqual(damage.validateData(damage.sanitizeData({ leaked: ['이름'], encrypted: [] })), [])
+  assert.ok(damage.validateData(damage.sanitizeData({ items: [] })).length > 0)
+  assert.deepEqual(
+    damage.validateData(damage.sanitizeData({ items: [{ name: '이름', status: 'leaked', description: '' }] })),
+    [],
+  )
+  const cleaned = damage.sanitizeData({ items: [{ name: '계좌', status: 'bogus', description: 'x' }] })
+  assert.deepEqual(damage.validateData(cleaned).length > 0, true, 'unknown status must fail validation')
 
   const faq = getBlockDefinition('faqList')
-  assert.ok(faq.validateData(faq.sanitizeData({ items: [{ question: 'Q', answer: '' }] })).length > 0)
-  assert.deepEqual(faq.validateData(faq.sanitizeData({ items: [{ question: 'Q', answer: 'A' }] })), [])
+  assert.deepEqual(faq.validateData(faq.sanitizeData({ heading: '무엇이든' })), [], 'faqList pulls items from the FAQs collection — no required data')
 
   const notices = getBlockDefinition('notices')
   assert.ok(notices.validateData(notices.sanitizeData({ caseNumber: '' })).length > 0)
   assert.deepEqual(notices.validateData(notices.sanitizeData({ caseNumber: '2026가합1234' })), [])
 
   const fee = getBlockDefinition('feeStructure')
-  assert.ok(fee.validateData(fee.sanitizeData({ preset: 'bogus', items: [] })).length > 0)
+  assert.ok(fee.validateData(fee.sanitizeData({ preset: 'bogus', items: [], steps: [] })).length > 0)
   assert.deepEqual(
-    fee.validateData(fee.sanitizeData({ preset: 'free', items: [{ label: '착수금', value: '0원' }] })),
+    fee.validateData(fee.sanitizeData({ preset: 'free', items: [{ label: '착수금', amount: '0원', unit: '1인', condition: '선착순' }], steps: [{ title: '신청', description: '온라인' }] })),
     [],
+  )
+  assert.deepEqual(
+    fee.validateData(fee.sanitizeData({ preset: 'cost', items: [{ label: '참가비', amount: '', unit: '', condition: '' }], steps: [] })),
+    [],
+    '미입력 금액은 허용 — 렌더러가 별도 안내로 표시',
   )
 })
 
 test('validators stay safe on raw unsanitized data', () => {
   const damage = getBlockDefinition('damageList')
-  assert.doesNotThrow(() => damage.validateData({ leaked: null, encrypted: 'x' } as never))
-  assert.ok(damage.validateData({ leaked: [null, ''], encrypted: [] } as never).length > 0, 'empty strings must not satisfy required')
-  assert.deepEqual(damage.validateData(damage.sanitizeData({ leaked: ['이름'] })), [])
+  assert.doesNotThrow(() => damage.validateData({ items: null } as never))
+  assert.ok(damage.validateData({ items: [null] } as never).length > 0)
+  assert.doesNotThrow(() => damage.validateData({ items: 'nope' } as never))
 
   const fee = getBlockDefinition('feeStructure')
   assert.ok(fee.validateData({ preset: null, items: [{ label: 'x', value: 'y' }] } as never).length > 0, 'invalid select value must fail')
   assert.doesNotThrow(() => fee.validateData({ preset: 'free', items: [null, { label: 'a', value: 'b' }] } as never))
 
   const faq = getBlockDefinition('faqList')
-  assert.doesNotThrow(() => faq.validateData({ items: ['nope'] } as never))
-  assert.ok(faq.validateData({ items: ['nope'] } as never).length > 0)
+  assert.doesNotThrow(() => faq.validateData({ heading: 42 } as never))
+  assert.deepEqual(faq.validateData({ heading: 42 } as never), [], 'unknown shapes are tolerated — content lives elsewhere')
 })
 
 test('block ids deduplicate case-insensitively', () => {

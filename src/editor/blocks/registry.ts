@@ -37,24 +37,34 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
       label: '진행 단계',
       required: true,
       item: [
-        { key: 'date', kind: 'text', label: '날짜', required: true },
+        { key: 'date', kind: 'text', label: '날짜 (비우면 일정 미정)' },
         { key: 'title', kind: 'text', label: '제목', required: true },
         { key: 'description', kind: 'text', label: '설명' },
       ],
     },
   ]),
-  defineBlock(
-    'damageList',
-    '유출 정보·피해 항목',
-    [
-      { key: 'leaked', kind: 'stringList', label: '유출 확인 항목', required: true },
-      { key: 'encrypted', kind: 'stringList', label: '암호화 항목' },
-    ],
-    (data) => {
-      const count = (value: unknown) => (Array.isArray(value) ? value.filter((item) => typeof item === 'string' && item.trim()).length : 0)
-      return count(data.leaked) + count(data.encrypted) === 0 ? ['항목을 하나 이상 입력해야 합니다.'] : []
+  defineBlock('damageList', '유출 정보·피해 항목', [
+    {
+      key: 'items',
+      kind: 'groupList',
+      label: '피해 항목 (안내용 항목명만 입력, 실제 피해자 정보 금지)',
+      required: true,
+      item: [
+        { key: 'name', kind: 'text', label: '항목명', required: true },
+        {
+          key: 'status',
+          kind: 'select',
+          label: '확인 상태',
+          required: true,
+          options: [
+            { value: 'leaked', label: '유출 확인' },
+            { value: 'encrypted', label: '암호화' },
+          ],
+        },
+        { key: 'description', kind: 'text', label: '설명' },
+      ],
     },
-  ),
+  ]),
   defineBlock('feeStructure', '비용·참여 절차 안내', [
     {
       key: 'preset',
@@ -69,25 +79,27 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
     {
       key: 'items',
       kind: 'groupList',
-      label: '안내 항목',
+      label: '비용 항목 (금액 비우면 별도 안내로 표시)',
       required: true,
       item: [
-        { key: 'label', kind: 'text', label: '항목명', required: true },
-        { key: 'value', kind: 'text', label: '내용', required: true },
+        { key: 'label', kind: 'text', label: '항목명 (착수금·참가비·성공보수·추가부담 등)', required: true },
+        { key: 'amount', kind: 'text', label: '금액·비율' },
+        { key: 'unit', kind: 'text', label: '단위·기준' },
+        { key: 'condition', kind: 'text', label: '조건·추가 설명' },
+      ],
+    },
+    {
+      key: 'steps',
+      kind: 'groupList',
+      label: '참여 절차',
+      item: [
+        { key: 'title', kind: 'text', label: '단계명', required: true },
+        { key: 'description', kind: 'text', label: '설명' },
       ],
     },
   ]),
   defineBlock('faqList', '자주 묻는 질문', [
-    {
-      key: 'items',
-      kind: 'groupList',
-      label: '질문·답변',
-      required: true,
-      item: [
-        { key: 'question', kind: 'text', label: '질문', required: true },
-        { key: 'answer', kind: 'text', label: '답변', required: true },
-      ],
-    },
+    { key: 'heading', kind: 'text', label: '섹션 제목 (비우면 “자주 묻는 질문”)' },
   ]),
   defineBlock('notices', '사건별 공지 연동', [
     { key: 'caseNumber', kind: 'text', label: '사건번호 (예: 2026가합1234)', required: true },

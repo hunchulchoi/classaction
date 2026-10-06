@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { RichContent } from '../src/components/RichContent'
 
-const render = (doc: unknown) => renderToStaticMarkup(createElement(RichContent, { doc }))
+const render = (doc: unknown, context?: Parameters<typeof RichContent>[0]['context']) => renderToStaticMarkup(createElement(RichContent, { doc, context }))
 
 test('renders document structure and formatting marks', () => {
   const html = render({
@@ -99,30 +99,48 @@ test('renders preset blocks per type and falls back for unknown types', () => {
     type: 'presetBlock',
     attrs: { blockType, blockId: crypto.randomUUID(), version: 1, data },
   })
-  const html = render({
-    type: 'doc',
-    content: [
-      block('timeline', { steps: [{ date: '2026-01-15', title: '소장 접수', description: '서울중앙지법' }] }),
-      block('damageList', { leaked: ['이름', '휴대전화'], encrypted: ['계좌번호'] }),
-      block('feeStructure', { preset: 'free', items: [{ label: '착수금', value: '0원' }] }),
-      block('faqList', { items: [{ question: '비용은?', answer: '무료입니다' }] }),
-      block('notices', { caseNumber: '2026가합1234' }),
-      block('futureBlockType', { some: 'data' }),
-      block('constructor', { some: 'data' }),
-      block('__proto__', { some: 'data' }),
-    ],
-  })
+  const html = render(
+    {
+      type: 'doc',
+      content: [
+        block('timeline', { steps: [{ date: '2026-01-15', title: '소장 접수', description: '서울중앙지법' }, { date: '', title: '판결 선고', description: '' }] }),
+        block('damageList', { items: [{ name: '이름·연락처', status: 'leaked', description: '피해 범위 확인' }, { name: '계좌번호', status: 'encrypted', description: '' }] }),
+        block('feeStructure', {
+          preset: 'free',
+          items: [
+            { label: '착수금', amount: '0원', unit: '1인', condition: '선착순' },
+            { label: '성공보수', amount: '', unit: '', condition: '' },
+          ],
+          steps: [{ title: '온라인 신청', description: '서류 제출' }],
+        }),
+        block('faqList', { heading: '자주 묻는 질문' }),
+        block('notices', { caseNumber: '2026가합1234' }),
+        block('futureBlockType', { some: 'data' }),
+        block('constructor', { some: 'data' }),
+        block('__proto__', { some: 'data' }),
+      ],
+    },
+    {
+      faqItems: [
+        { question: '비용은?', answer: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '무료입니다' }] }] } },
+      ],
+    },
+  )
   for (const fragment of [
     'pb-timeline',
     '2026-01-15',
     '<strong>소장 접수</strong>',
-    'pb-damage-leaked',
-    '<li>휴대전화</li>',
-    'pb-damage-encrypted',
-    '참가비 0원 · 성공보수형',
-    '<dt>착수금</dt><dd>0원</dd>',
+    '일정 미정',
+    'pb-badge--leaked',
+    '유출 확인',
+    'pb-badge--encrypted',
+    '<dt>착수금</dt>',
+    '0원',
+    '금액 별도 안내',
+    'pb-fee-steps',
+    '<strong>온라인 신청</strong>',
     '<summary>비용은?</summary>',
-    '<p>무료입니다</p>',
+    '무료입니다',
     '사건번호 <strong>2026가합1234</strong>',
     'pb-unsupported',
     'data-block-type="futureBlockType"',
@@ -131,4 +149,13 @@ test('renders preset blocks per type and falls back for unknown types', () => {
   }
   assert.doesNotMatch(html, /some.*data.*data-block-type|on\w+=/i)
   assert.equal((html.match(/pb-unsupported/g) ?? []).length, 3, 'constructor/__proto__ must hit the fallback, not a component lookup')
+})
+
+test('faqList shows an empty state without context items', () => {
+  const html = render({
+    type: 'doc',
+    content: [{ type: 'presetBlock', attrs: { blockType: 'faqList', blockId: crypto.randomUUID(), version: 1, data: { heading: '' } } }],
+  })
+  assert.ok(html.includes('자주 묻는 질문'))
+  assert.ok(html.includes('등록된 질문이 없습니다'))
 })

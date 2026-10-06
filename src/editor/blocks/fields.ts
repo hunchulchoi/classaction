@@ -5,11 +5,15 @@ type Json = Record<string, unknown>
  * sanitizeData/validateData/에디터 폼/공개 렌더러가 모두 이 선언을 공유한다.
  */
 
+export type GroupItemSpec =
+  | { key: string; kind: 'text' | 'date'; label: string; required?: boolean }
+  | { key: string; kind: 'select'; label: string; required?: boolean; options: { value: string; label: string }[] }
+
 export type FieldSpec =
   | { key: string; kind: 'text' | 'date'; label: string; required?: boolean }
   | { key: string; kind: 'select'; label: string; required?: boolean; options: { value: string; label: string }[] }
   | { key: string; kind: 'stringList'; label: string; required?: boolean }
-  | { key: string; kind: 'groupList'; label: string; required?: boolean; item: { key: string; kind: 'text' | 'date'; label: string; required?: boolean }[] }
+  | { key: string; kind: 'groupList'; label: string; required?: boolean; item: GroupItemSpec[] }
 
 const MAX_TEXT = 500
 const MAX_ITEMS = 50
@@ -29,13 +33,17 @@ function sanitizeStringList(value: unknown): string[] {
     .filter((item) => item.length > 0)
 }
 
-function sanitizeGroupList(value: unknown, item: Extract<FieldSpec, { kind: 'groupList' }>['item']): Json[] {
+function sanitizeGroupList(value: unknown, item: GroupItemSpec[]): Json[] {
   if (!Array.isArray(value)) return []
   return value.slice(0, MAX_ITEMS).map((entry) => {
     const row: Json = {}
     const source = typeof entry === 'object' && entry !== null ? (entry as Json) : {}
     for (const field of item) {
-      row[field.key] = cleanText(source[field.key], field.kind === 'date' ? 40 : MAX_TEXT)
+      if (field.kind === 'select') {
+        row[field.key] = field.options.some((option) => option.value === source[field.key]) ? source[field.key] : ''
+      } else {
+        row[field.key] = cleanText(source[field.key], field.kind === 'date' ? 40 : MAX_TEXT)
+      }
     }
     return row
   })
@@ -80,7 +88,7 @@ export function defaultByFields(fields: FieldSpec[]): Json {
         out[field.key] = []
         break
       case 'groupList':
-        out[field.key] = [Object.fromEntries(field.item.map((sub) => [sub.key, '']))]
+        out[field.key] = [Object.fromEntries(field.item.map((sub) => [sub.key, sub.kind === 'select' ? (sub.options[0]?.value ?? '') : '']))]
         break
     }
   }
@@ -120,7 +128,12 @@ export function validateByFields(fields: FieldSpec[], data: Json): string[] {
         }
         rows.forEach((row, index) => {
           for (const sub of field.item) {
-            if (sub.required && (typeof row[sub.key] !== 'string' || !(row[sub.key] as string).trim())) {
+            if (!sub.required) continue
+            if (sub.kind === 'select') {
+              if (!sub.options.some((option) => option.value === row[sub.key])) {
+                errors.push(`${index + 1}번째 항목의 ${sub.label}을(를) 선택해야 합니다.`)
+              }
+            } else if (typeof row[sub.key] !== 'string' || !(row[sub.key] as string).trim()) {
               errors.push(`${index + 1}번째 항목의 ${sub.label}을(를) 입력해야 합니다.`)
             }
           }

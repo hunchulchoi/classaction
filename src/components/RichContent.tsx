@@ -1,6 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { sanitizeContentDoc } from '../editor/content-schema'
-import { PresetBlockRenderer } from './blocks/PresetBlockRenderer'
+import { PresetBlockRenderer, type PresetBlockContext } from './blocks/PresetBlockRenderer'
 
 /**
  * TipTap 문서 JSON을 공개 화면용 React 트리로 렌더링한다.
@@ -55,18 +55,18 @@ function renderInline(node: Json, key: number): ReactNode {
   return null
 }
 
-function renderChildren(node: Json, inline: boolean): ReactNode {
+function renderChildren(node: Json, inline: boolean, ctx?: PresetBlockContext): ReactNode {
   const children = Array.isArray(node.content) ? (node.content as Json[]) : []
-  return children.map((child, index) => (inline ? renderInline(child, index) : renderBlock(child, index)))
+  return children.map((child, index) => (inline ? renderInline(child, index) : renderBlock(child, index, ctx)))
 }
 
-function renderBlock(node: Json, key: number): ReactNode {
+function renderBlock(node: Json, key: number, ctx?: PresetBlockContext): ReactNode {
   const attrs = node.attrs as Json | undefined
   switch (node.type) {
     case 'paragraph':
       return (
         <p key={key} style={textAlignStyle(attrs)}>
-          {renderChildren(node, true)}
+          {renderChildren(node, true, ctx)}
         </p>
       )
     case 'heading': {
@@ -74,22 +74,22 @@ function renderBlock(node: Json, key: number): ReactNode {
       const Tag = (`h${level}`) as 'h2' | 'h3' | 'h4'
       return (
         <Tag key={key} style={textAlignStyle(attrs)}>
-          {renderChildren(node, true)}
+          {renderChildren(node, true, ctx)}
         </Tag>
       )
     }
     case 'bulletList':
-      return <ul key={key}>{renderChildren(node, false)}</ul>
+      return <ul key={key}>{renderChildren(node, false, ctx)}</ul>
     case 'orderedList':
       return (
         <ol key={key} start={typeof attrs?.start === 'number' ? attrs.start : undefined}>
-          {renderChildren(node, false)}
+          {renderChildren(node, false, ctx)}
         </ol>
       )
     case 'listItem':
-      return <li key={key}>{renderChildren(node, false)}</li>
+      return <li key={key}>{renderChildren(node, false, ctx)}</li>
     case 'blockquote':
-      return <blockquote key={key}>{renderChildren(node, false)}</blockquote>
+      return <blockquote key={key}>{renderChildren(node, false, ctx)}</blockquote>
     case 'horizontalRule':
       return <hr key={key} />
     case 'presetBlock': {
@@ -99,6 +99,7 @@ function renderBlock(node: Json, key: number): ReactNode {
           key={key}
           blockType={blockAttrs?.blockType as string}
           data={(blockAttrs?.data as Json | undefined) ?? {}}
+          context={ctx}
         />
       )
     }
@@ -113,10 +114,14 @@ function renderBlock(node: Json, key: number): ReactNode {
   }
 }
 
-export function RichContent({ doc, className = 'rich-content' }: { doc: unknown; className?: string }) {
+export function RichContent({ doc, className = 'rich-content', context }: { doc: unknown; className?: string; context?: PresetBlockContext }) {
   if (typeof doc !== 'object' || doc === null || (doc as Json).type !== 'doc') {
     return <div className={className} />
   }
   const sanitized = sanitizeContentDoc(doc)
-  return <div className={className}>{sanitized.content.map(renderBlock)}</div>
+  const ctx: PresetBlockContext = {
+    ...context,
+    renderDoc: (answerDoc: unknown) => <RichContent doc={answerDoc} className="rich-content rich-content--nested" context={context} />,
+  }
+  return <div className={className}>{sanitized.content.map((node, i) => renderBlock(node, i, ctx))}</div>
 }
