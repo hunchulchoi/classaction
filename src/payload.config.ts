@@ -14,6 +14,7 @@ import { Banners } from './collections/Banners'
 import { AuditLogs } from './collections/AuditLogs'
 import { Media, MEDIA_REQUEST_LIMITS } from './collections/Media'
 import { SiteSettings } from './globals/SiteSettings'
+import { closeExpiredRecruitmentTask } from './jobs/close-expired-recruitment'
 import { buildMinioPublicFileURL, readMinioConfig, readRuntimeConfig } from './config/runtime-env.mjs'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -51,6 +52,10 @@ export default buildConfig({
     }),
   ],
   upload: MEDIA_REQUEST_LIMITS,
+  jobs: {
+    tasks: [closeExpiredRecruitmentTask],
+    autoRun: [{ cron: '* * * * *', allQueues: true }],
+  },
   sharp,
   secret: runtime.payloadSecret,
   serverURL: runtime.publicServerUrl,

@@ -2,6 +2,7 @@ import * as migration_20261006_064647 from './20261006_064647';
 import * as migration_20261006_084906 from './20261006_084906';
 import * as migration_20261006_100246 from './20261006_100246';
 import * as migration_20261006_101241 from './20261006_101241';
+import * as migration_20261006_123658_add_jobs_queue from './20261006_123658_add_jobs_queue';
 
 export const migrations = [
   {
@@ -22,6 +23,11 @@ export const migrations = [
   {
     up: migration_20261006_101241.up,
     down: migration_20261006_101241.down,
-    name: '20261006_101241'
+    name: '20261006_101241',
+  },
+  {
+    up: migration_20261006_123658_add_jobs_queue.up,
+    down: migration_20261006_123658_add_jobs_queue.down,
+    name: '20261006_123658_add_jobs_queue'
   },
 ];

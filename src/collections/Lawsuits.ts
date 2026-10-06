@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { canReadPublicOrAuthenticated, canWriteAuthenticated, denyAccess, isAllowedStage, isAllowedWebURL, canManageSensitiveContent, canUpdateContent } from '../policies/content-policies.mjs'
 import { recordContentAudit } from '../hooks/record-content-audit'
+import { applyEffectiveRecruitmentStatus } from '../hooks/apply-effective-recruitment'
 import { contentDocField } from './fields/contentDoc'
 
 export const Lawsuits: CollectionConfig = {
@@ -12,7 +13,7 @@ export const Lawsuits: CollectionConfig = {
     update: canUpdateContent,
     delete: denyAccess,
   },
-  hooks: { afterChange: [recordContentAudit] },
+  hooks: { afterRead: [applyEffectiveRecruitmentStatus], afterChange: [recordContentAudit] },
   fields: [
     { name: 'title', type: 'text', required: true, index: true },
     { name: 'slug', type: 'text', required: true, unique: true, index: true },
