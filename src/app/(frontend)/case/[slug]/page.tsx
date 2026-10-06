@@ -6,6 +6,7 @@ import { SiteFooter } from '@/components/public/SiteFooter'
 import { CtaBar } from '@/components/public/CtaBar'
 import config from '@/payload.config'
 import { publicLawsuitBySlugWhere } from '@/lawsuits/public'
+import { siteUrl } from '@/lawsuits/site'
 import { loadCaseContext } from '@/lawsuits/detail'
 import { CaseView, type CaseViewDoc } from '@/components/public/CaseView'
 
@@ -27,7 +28,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const doc = await loadCase(slug)
   if (!doc) notFound()
-  return { title: `${doc.title} | 집단소송센터`, description: doc.summary }
+  const image = typeof doc.featuredImage === 'object' && doc.featuredImage !== null ? doc.featuredImage : undefined
+  const imageUrl = image?.url ? (image.url.startsWith('http') ? image.url : `${siteUrl()}${image.url}`) : undefined
+  return {
+    title: `${doc.title} | 집단소송센터`,
+    description: doc.summary,
+    alternates: { canonical: `${siteUrl()}/case/${slug}` },
+    openGraph: {
+      title: doc.title,
+      description: doc.summary,
+      type: 'article',
+      url: `${siteUrl()}/case/${slug}`,
+      images: imageUrl ? [{ url: imageUrl }] : undefined,
+    },
+  }
 }
 
 export default async function CasePage({ params }: { params: Promise<{ slug: string }> }) {
