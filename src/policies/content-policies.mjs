@@ -41,27 +41,36 @@ export function publicBannerWhere() {
 
 /** @param {import('payload').AccessArgs} args @returns {import('payload').AccessResult} */
 export function canReadPublicOrAuthenticated({ req }) {
-  return req.user ? true : publicContentWhere()
+  return hasActiveSession(req.user) ? true : publicContentWhere()
 }
 
 /** @param {import('payload').AccessArgs} args @returns {import('payload').AccessResult} */
 export function canReadPublicPopupsOrAuthenticated({ req }) {
-  return req.user ? true : publicPopupWhere()
+  return hasActiveSession(req.user) ? true : publicPopupWhere()
 }
 
 /** @param {import('payload').AccessArgs} args @returns {import('payload').AccessResult} */
 export function canReadPublicBannersOrAuthenticated({ req }) {
-  return req.user ? true : publicBannerWhere()
+  return hasActiveSession(req.user) ? true : publicBannerWhere()
+}
+
+/** @param {{ _sid?: unknown, sessions?: Array<{ id?: unknown, expiresAt?: unknown }> } | null | undefined} user @param {Date} [now] */
+export function hasActiveSession(user, now = new Date()) {
+  if (!user || typeof user._sid !== 'string' || !Array.isArray(user.sessions)) return false
+  const session = user.sessions.find(({ id }) => id === user._sid)
+  if (!session || typeof session.expiresAt !== 'string') return false
+  const expiresAt = Date.parse(session.expiresAt)
+  return Number.isFinite(expiresAt) && expiresAt > now.getTime()
 }
 
 /** @param {import('payload').AccessArgs} args @returns {boolean} */
 export function canReadAuthenticated({ req }) {
-  return Boolean(req.user)
+  return hasActiveSession(req.user)
 }
 
 /** @param {import('payload').AccessArgs} args @returns {boolean} */
 export function canWriteAuthenticated({ req }) {
-  return Boolean(req.user)
+  return hasActiveSession(req.user)
 }
 
 export function denyAccess() {

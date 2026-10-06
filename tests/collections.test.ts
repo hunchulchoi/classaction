@@ -65,3 +65,14 @@ test('public content hides audit reasons and first admin registration is disable
   assert.ok(firstRegister, 'the public initial registration endpoint must be overridden')
   assert.equal((await firstRegister.handler({} as never)).status, 403)
 })
+
+test('user authentication has bounded sessions, secure cookies and failed-login lockout', () => {
+  assert.equal(typeof Users.auth, 'object')
+  if (typeof Users.auth !== 'object' || Users.auth === null) throw new Error('user auth options are required')
+  assert.equal(Users.auth.maxLoginAttempts, 5)
+  assert.equal(Users.auth.lockTime, 10 * 60 * 1000)
+  assert.equal(Users.auth.tokenExpiration, 2 * 60 * 60)
+  assert.equal(Users.auth.useSessions, true)
+  assert.equal(Users.auth.cookies?.sameSite, 'Lax')
+  assert.equal(Users.auth.cookies?.secure, process.env.NODE_ENV === 'production')
+})

@@ -6,6 +6,7 @@ import {
   isValidTimeWindow,
   canReadAuthenticated,
   canReadPublicOrAuthenticated,
+  canWriteAuthenticated,
   publicBannerWhere,
   publicContentWhere,
   publicPopupWhere,
@@ -22,9 +23,21 @@ test('public content filter excludes drafts, private records, and soft-deleted r
 
 test('anonymous content requests are restricted while authenticated staff can read operational records', () => {
   assert.deepEqual(canReadPublicOrAuthenticated({ req: { user: null } }), publicContentWhere())
-  assert.equal(canReadPublicOrAuthenticated({ req: { user: { id: 1 } } }), true)
+  const user = { id: 1, _sid: 'current', sessions: [{ id: 'current', expiresAt: new Date(Date.now() + 60_000).toISOString() }] }
+  assert.equal(canReadPublicOrAuthenticated({ req: { user } }), true)
   assert.equal(canReadAuthenticated({ req: { user: null } }), false)
-  assert.equal(canReadAuthenticated({ req: { user: { id: 1 } } }), true)
+  assert.equal(canReadAuthenticated({ req: { user } }), true)
+  assert.equal(canWriteAuthenticated({ req: { user } }), true)
+})
+
+test('expired or revoked server sessions cannot authenticate protected reads or writes', () => {
+  const expired = { id: 1, _sid: 'old', sessions: [{ id: 'old', expiresAt: new Date(Date.now() - 60_000).toISOString() }] }
+  const revoked = { id: 1, _sid: 'revoked', sessions: [] }
+  for (const user of [expired, revoked]) {
+    assert.deepEqual(canReadPublicOrAuthenticated({ req: { user } }), publicContentWhere())
+    assert.equal(canReadAuthenticated({ req: { user } }), false)
+    assert.equal(canWriteAuthenticated({ req: { user } }), false)
+  }
 })
 
 test('public popups require the active half-open time window', () => {

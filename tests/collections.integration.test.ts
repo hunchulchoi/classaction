@@ -130,6 +130,10 @@ test('unauthenticated REST API filters content and hides user and audit data', {
       body: JSON.stringify({ email: winningEmail, password: testPassword }),
     })
     assert.equal(loginResponse.status, 200)
+    const loginCookie = loginResponse.headers.get('set-cookie') ?? ''
+    assert.match(loginCookie, /HttpOnly/i, 'auth cookie must not be readable by browser scripts')
+    assert.match(loginCookie, /SameSite=Lax/i)
+    assert.doesNotMatch(loginCookie, /; Secure(?:;|$)/i, 'local HTTP development must remain usable')
     const registration = await loginResponse.json() as { token?: string; user?: { id: number } }
     assert.ok(registration.token)
     assert.ok(registration.user?.id)
@@ -202,6 +206,46 @@ test('unauthenticated REST API filters content and hides user and audit data', {
       body: JSON.stringify({ email: `${prefix}-second@example.invalid`, password: testPassword }),
     })
     assert.equal(secondRegistration.status, 403, 'first-user registration must close after one account exists')
+
+    const logoutResponse = await fetch(`${baseURL}/api/users/logout`, {
+      method: 'POST',
+      headers: authorization,
+    })
+    assert.equal(logoutResponse.status, 200)
+    assert.match(logoutResponse.headers.get('set-cookie') ?? '', /Expires=/i, 'logout must expire the auth cookie')
+    const loggedOutMe = await fetch(`${baseURL}/api/users/me`, { headers: authorization })
+    assert.equal((await loggedOutMe.json() as { user?: unknown }).user, null, 'revoked session must no longer authenticate')
+
+    const secondLogin = await fetch(`${baseURL}/api/users/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: winningEmail, password: testPassword }),
+    })
+    assert.equal(secondLogin.status, 200)
+    const expiredSessionToken = (await secondLogin.json() as { token: string }).token
+    await client.query(
+      'UPDATE users_sessions SET expires_at = now() - interval \'1 minute\' WHERE _parent_id = $1',
+      [registration.user.id],
+    )
+    const expiredMe = await fetch(`${baseURL}/api/users/me`, {
+      headers: { authorization: `JWT ${expiredSessionToken}` },
+    })
+    assert.equal(expiredMe.status, 403, 'expired server-side session must not read the authenticated account')
+
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const failedLogin = await fetch(`${baseURL}/api/users/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: winningEmail, password: `${testPassword}-wrong` }),
+      })
+      assert.equal(failedLogin.status, 401)
+    }
+    const lockedLogin = await fetch(`${baseURL}/api/users/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: winningEmail, password: testPassword }),
+    })
+    assert.equal(lockedLogin.status, 401, 'repeated failures must temporarily block valid credentials')
   } finally {
     if (server && server.exitCode === null) {
       server.kill('SIGTERM')
