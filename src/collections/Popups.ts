@@ -1,6 +1,8 @@
 import type { CollectionConfig } from 'payload'
 import { canReadPublicPopupsOrAuthenticated, canWriteAuthenticated, denyAccess, isValidTimeWindow, canManageSensitiveContent, canUpdateContent } from '../policies/content-policies.mjs'
 import { recordContentAudit } from '../hooks/record-content-audit'
+import { deletedAtFields } from './fields/deletedAt'
+import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
 
 export const Popups: CollectionConfig = {
   slug: 'popups',
@@ -11,7 +13,7 @@ export const Popups: CollectionConfig = {
     update: canUpdateContent,
     delete: denyAccess,
   },
-  hooks: { afterChange: [recordContentAudit] },
+  hooks: { beforeChange: [syncDeletedBy, validateRestore], afterChange: [recordContentAudit] },
   fields: [
     { name: 'title', type: 'text', required: true },
     { name: 'body', type: 'textarea' },
@@ -47,7 +49,7 @@ export const Popups: CollectionConfig = {
       index: true,
     },
     { name: 'publishedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
-    { name: 'deletedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
+    ...deletedAtFields(),
     { name: 'auditReason', type: 'textarea', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
   ],
 }

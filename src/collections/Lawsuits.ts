@@ -3,6 +3,8 @@ import { canReadPublicOrAuthenticated, canWriteAuthenticated, denyAccess, isAllo
 import { recordContentAudit } from '../hooks/record-content-audit'
 import { applyEffectiveRecruitmentStatus } from '../hooks/apply-effective-recruitment'
 import { contentDocField } from './fields/contentDoc'
+import { deletedAtFields } from './fields/deletedAt'
+import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
 
 export const Lawsuits: CollectionConfig = {
   slug: 'lawsuits',
@@ -13,7 +15,7 @@ export const Lawsuits: CollectionConfig = {
     update: canUpdateContent,
     delete: denyAccess,
   },
-  hooks: { afterRead: [applyEffectiveRecruitmentStatus], afterChange: [recordContentAudit] },
+  hooks: { beforeChange: [syncDeletedBy, validateRestore], afterRead: [applyEffectiveRecruitmentStatus], afterChange: [recordContentAudit] },
   fields: [
     { name: 'title', type: 'text', required: true, index: true },
     { name: 'slug', type: 'text', required: true, unique: true, index: true },
@@ -69,7 +71,7 @@ export const Lawsuits: CollectionConfig = {
       index: true,
     },
     { name: 'publishedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
-    { name: 'deletedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
+    ...deletedAtFields(),
     { name: 'auditReason', type: 'textarea', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
   ],
 }

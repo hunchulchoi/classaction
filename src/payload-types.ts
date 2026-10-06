@@ -201,7 +201,14 @@ export interface Lawsuit {
   ctaPriority?: number | null;
   publicationStatus: 'draft' | 'published' | 'private';
   publishedAt?: string | null;
+  /**
+   * 삭제 즉시 공개 대상에서 제외되고, 비우면 복원됩니다.
+   */
   deletedAt?: string | null;
+  /**
+   * 삭제를 실행한 계정(자동 기록)
+   */
+  deletedBy?: (number | null) | User;
   /**
    * 상태 변경이나 복원 사유를 기록합니다.
    */
@@ -282,7 +289,14 @@ export interface Notice {
     | null;
   publicationStatus: 'draft' | 'published' | 'private';
   publishedAt?: string | null;
+  /**
+   * 삭제 즉시 공개 대상에서 제외되고, 비우면 복원됩니다.
+   */
   deletedAt?: string | null;
+  /**
+   * 삭제를 실행한 계정(자동 기록)
+   */
+  deletedBy?: (number | null) | User;
   /**
    * 상태 변경이나 복원 사유를 기록합니다.
    */
@@ -311,7 +325,14 @@ export interface Faq {
   sortOrder: number;
   publicationStatus: 'draft' | 'published' | 'private';
   publishedAt?: string | null;
+  /**
+   * 삭제 즉시 공개 대상에서 제외되고, 비우면 복원됩니다.
+   */
   deletedAt?: string | null;
+  /**
+   * 삭제를 실행한 계정(자동 기록)
+   */
+  deletedBy?: (number | null) | User;
   /**
    * 상태 변경이나 복원 사유를 기록합니다.
    */
@@ -332,7 +353,14 @@ export interface Popup {
   endAt: string;
   publicationStatus: 'draft' | 'published' | 'private';
   publishedAt?: string | null;
+  /**
+   * 삭제 즉시 공개 대상에서 제외되고, 비우면 복원됩니다.
+   */
   deletedAt?: string | null;
+  /**
+   * 삭제를 실행한 계정(자동 기록)
+   */
+  deletedBy?: (number | null) | User;
   /**
    * 상태 변경이나 복원 사유를 기록합니다.
    */
@@ -355,7 +383,14 @@ export interface Banner {
   isActive?: boolean | null;
   publicationStatus: 'draft' | 'published' | 'private';
   publishedAt?: string | null;
+  /**
+   * 삭제 즉시 공개 대상에서 제외되고, 비우면 복원됩니다.
+   */
   deletedAt?: string | null;
+  /**
+   * 삭제를 실행한 계정(자동 기록)
+   */
+  deletedBy?: (number | null) | User;
   /**
    * 상태 변경이나 복원 사유를 기록합니다.
    */
@@ -639,6 +674,7 @@ export interface LawsuitsSelect<T extends boolean = true> {
   publicationStatus?: T;
   publishedAt?: T;
   deletedAt?: T;
+  deletedBy?: T;
   auditReason?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -657,6 +693,7 @@ export interface NoticesSelect<T extends boolean = true> {
   publicationStatus?: T;
   publishedAt?: T;
   deletedAt?: T;
+  deletedBy?: T;
   auditReason?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -674,6 +711,7 @@ export interface FaqsSelect<T extends boolean = true> {
   publicationStatus?: T;
   publishedAt?: T;
   deletedAt?: T;
+  deletedBy?: T;
   auditReason?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -691,6 +729,7 @@ export interface PopupsSelect<T extends boolean = true> {
   publicationStatus?: T;
   publishedAt?: T;
   deletedAt?: T;
+  deletedBy?: T;
   auditReason?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -710,6 +749,7 @@ export interface BannersSelect<T extends boolean = true> {
   publicationStatus?: T;
   publishedAt?: T;
   deletedAt?: T;
+  deletedBy?: T;
   auditReason?: T;
   updatedAt?: T;
   createdAt?: T;
