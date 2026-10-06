@@ -66,3 +66,13 @@
 | CMS-104 / CMS-105 / CMS-112 | 마감·삭제/복원·발행/비공개의 색인 반영 |
 | SYS-301 | 기존 검색 엔진 SEO·sitemap 작업 유지; 사이트 내부 검색은 SEARCH-001에서 개발 |
 | QA-001 / REL-001 | 검색 E2E·부하·장애/복구 검수, 운영 설정 및 인계 |
+
+## 구현 상태 (2026-10-06, SEARCH-001)
+
+- `src/search/extract.ts`: TipTap 문서→평문(텍스트 노드만, 링크 주소·블록 속성 제외), `type-id` 충돌 없는 문서 ID, 공개 URL 매핑.
+- `src/search/index.ts`: fetch 기반 최소 클라이언트(서버 전용). 명시적 생성이 막힌 클러스터 대응으로 `_index_template` 설치 → 첫 쓰기 시 nori 매핑 적용 자동 생성.
+- `src/hooks/sync-search.ts`: lawsuits/notices/faqs afterChange+afterDelete — 발행+미삭제(+공지·FAQ는 부모 공개)만 업서트, 아니면 제거. 실패는 로그만(응답 재검증이 방어선).
+- `src/search/run.ts`: OS 후보 조회 → 원본 컬렉션 재조회로 공개 권한 재검증(부모 재검사 포함) → 재검증 통과분만 반환, size+1 관측으로 hasNext.
+- `GET /api/search`(정적 라우트, Payload catch-all보다 우선)와 `/search` 페이지(검색어·유형 필터·페이지·오류/빈 상태).
+- 실검증: 쿠팡→사건+공지 히트, 유형 필터, 삭제→제외·복원→재노출.
+- 잔여: 부모 사건 상태 변경 시 자식 재색인(현재 자식 저장 시 재검사), 복수 팝업 순서와 마찬가지로 검색 UI 카테고리 필터, Nori 품질 검수.

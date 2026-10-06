@@ -1,0 +1,62 @@
+/** 검색 파라미터 검증·OS 쿼리 조립 (SEARCH-001). */
+
+export const MAX_PAGE_SIZE = 20
+export const SEARCH_TYPES = ['lawsuit', 'notice', 'faq'] as const
+export type SearchType = (typeof SEARCH_TYPES)[number]
+
+export interface SearchParams {
+  q: string
+  type?: SearchType
+  lawsuitId?: number
+  status?: string
+  sort: 'relevance' | 'latest'
+  page: number
+  size: number
+}
+
+const STATUS_VALUES = ['recruiting', 'inProgress', 'recruitmentClosed', 'concluded']
+
+export function parseSearchParams(raw: Record<string, string | string[] | undefined>): SearchParams {
+  const pick = (key: string): string | undefined => {
+    const value = raw[key]
+    return typeof value === 'string' ? value : undefined
+  }
+  const type = pick('type')
+  const sort = pick('sort')
+  const status = pick('status')
+  return {
+    q: (pick('q') ?? '').slice(0, 100),
+    type: type && (SEARCH_TYPES as readonly string[]).includes(type) ? (type as SearchType) : undefined,
+    lawsuitId: Number.isInteger(Number(pick('lawsuitId'))) && Number(pick('lawsuitId')) > 0 ? Number(pick('lawsuitId')) : undefined,
+    status: status && STATUS_VALUES.includes(status) ? status : undefined,
+    sort: sort === 'latest' ? 'latest' : 'relevance',
+    page: Math.max(1, Math.floor(Number(pick('page'))) || 1),
+    size: Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(Number(pick('size'))) || 10)),
+  }
+}
+
+export function buildSearchQuery(params: SearchParams): { query: object; sort?: object[]; from: number; size: number } {
+  const must: object[] = []
+  const filter: object[] = []
+  if (params.q.trim()) {
+    must.push({
+      multi_match: {
+        query: params.q.trim(),
+        fields: ['title^3', 'body'],
+      },
+    })
+  } else {
+    must.push({ match_all: {} })
+  }
+  if (params.type) filter.push({ term: { type: params.type } })
+  if (params.lawsuitId !== undefined) {
+    filter.push({ term: { parentLawsuitId: params.lawsuitId } })
+  }
+  if (params.status) filter.push({ term: { recruitmentStatus: params.status } })
+  return {
+    query: { bool: { must, filter } },
+    sort: params.sort === 'latest' ? [{ publishedAt: 'desc' }] : undefined,
+    from: (params.page - 1) * params.size,
+    size: params.size,
+  }
+}

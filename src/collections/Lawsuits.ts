@@ -6,6 +6,7 @@ import { ensureUniqueSlug, stampPublishedAt } from '../hooks/lawsuit-admin'
 import { contentDocField } from './fields/contentDoc'
 import { deletedAtFields } from './fields/deletedAt'
 import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
+import { removeSearchDoc, syncSearchIndex } from '../hooks/sync-search'
 
 export const Lawsuits: CollectionConfig = {
   slug: 'lawsuits',
@@ -37,7 +38,8 @@ export const Lawsuits: CollectionConfig = {
     beforeValidate: [ensureUniqueSlug],
     beforeChange: [stampPublishedAt, syncDeletedBy, validateRestore],
     afterRead: [applyEffectiveRecruitmentStatus],
-    afterChange: [recordContentAudit],
+    afterChange: [recordContentAudit, syncSearchIndex],
+    afterDelete: [removeSearchDoc],
   },
   fields: [
     { name: 'title', type: 'text', label: '사건 제목', required: true, index: true },

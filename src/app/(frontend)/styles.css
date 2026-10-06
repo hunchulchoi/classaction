@@ -598,3 +598,62 @@ a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
   .cta-bar { width: calc(100% - 20px); padding: 10px 12px; }
   .cta-bar-link { padding: 9px 14px; font-size: 13px; }
 }
+
+/* ── 검색 (SEARCH-001) ───────────────────────── */
+.search-intro { margin-bottom: 20px; }
+.search-form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.search-form input[type='search'] {
+  flex: 1;
+  min-width: 200px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 15px;
+}
+.search-form select {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  background: #fff;
+}
+.search-form button {
+  border: 0;
+  border-radius: 10px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 800;
+  padding: 12px 24px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.search-results {
+  width: min(100% - 40px, 880px);
+  margin: 0 auto 32px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.search-result a {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  text-decoration: none;
+  color: inherit;
+}
+.search-result strong { display: block; font-size: 15px; margin: 6px 0 4px; }
+.search-result p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.result-type {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2fb;
+  color: var(--blue);
+}
+.result-type--notice { background: #e3f5e9; color: #186f3a; }
+.result-type--faq { background: #fff3e2; color: #8a5200; }

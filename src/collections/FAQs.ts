@@ -4,6 +4,7 @@ import { recordContentAudit } from '../hooks/record-content-audit'
 import { contentDocField } from './fields/contentDoc'
 import { deletedAtFields } from './fields/deletedAt'
 import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
+import { removeSearchDoc, syncSearchIndex } from '../hooks/sync-search'
 
 export const FAQs: CollectionConfig = {
   slug: 'faqs',
@@ -20,7 +21,8 @@ export const FAQs: CollectionConfig = {
     update: canUpdateContent,
     delete: denyAccess,
   },
-  hooks: { beforeChange: [syncDeletedBy, validateRestore], afterChange: [recordContentAudit] },
+  hooks: { beforeChange: [syncDeletedBy, validateRestore], afterChange: [recordContentAudit, syncSearchIndex],
+    afterDelete: [removeSearchDoc] },
   fields: [
     { name: 'question', type: 'text', required: true },
     contentDocField({ name: 'answer', label: '답변', required: true }),

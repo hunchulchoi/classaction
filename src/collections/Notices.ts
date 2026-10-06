@@ -4,6 +4,7 @@ import { recordContentAudit } from '../hooks/record-content-audit'
 import { contentDocField } from './fields/contentDoc'
 import { deletedAtFields } from './fields/deletedAt'
 import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
+import { removeSearchDoc, syncSearchIndex } from '../hooks/sync-search'
 import { stampPublishedAt } from '../hooks/lawsuit-admin'
 
 export const Notices: CollectionConfig = {
@@ -20,7 +21,8 @@ export const Notices: CollectionConfig = {
     update: canUpdateContent,
     delete: denyAccess,
   },
-  hooks: { beforeChange: [stampPublishedAt, syncDeletedBy, validateRestore], afterChange: [recordContentAudit] },
+  hooks: { beforeChange: [stampPublishedAt, syncDeletedBy, validateRestore], afterChange: [recordContentAudit, syncSearchIndex],
+    afterDelete: [removeSearchDoc] },
   fields: [
     { name: 'title', type: 'text', label: '공지 제목', required: true, index: true },
     { name: 'slug', type: 'text', label: '공개 주소 (slug)', required: true, unique: true, index: true },
