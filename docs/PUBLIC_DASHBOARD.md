@@ -1,0 +1,19 @@
+# 공개 사건 대시보드 (WEB-001)
+
+작성일: 2026-10-06 · 이슈: WK158838-26 [WEB-001]
+
+## 결정
+
+- `/`는 서버 컴포넌트(`force-dynamic`)로 렌더하고, Payload 로컬 API로 `publicationStatus=published` + `deletedAt 없음`만 조회한다. 미삭제·비공개 문서는 쿼리 레벨에서 차단.
+- 카드 계약(`src/lawsuits/public.ts`): 카테고리·상태 라벨은 컬렉션 options에서 파생(단일 원본), 스테퍼 라벨 `원고 모집→모집 마감→소송 진행→판결`, PAGE_SIZE 9.
+- 필터/정렬: `category`·`status` 쿼리스트링은 `parseLawsuitFilters`가 화이트리스트 검증, 상태는 afterRead 훅이 보정한 유효 상태 기준으로 메모리 필터(유효 상태는 DB 컬럼과 다를 수 있어 SQL 필터 대신). 정렬은 공용 `comparePublicLawsuits`(모집중→진행중→마감→종결, 그룹 내 최신 발행순).
+- 카드: 대표이미지(실패 시 `card-image--empty` 대체), 카테고리·상태 배지, 4단계 스테퍼(`aria-current="step"`), 제목·요약 2줄, 모집 기간, 안내/공지/FAQ 퀵링크(`/case/[slug]`).
+- URL 상태 유지: GET 폼 필터 + 페이지 링크가 필터를 함께 전달. 로딩 `loading.tsx`, 오류 재시도 `error.tsx`, 빈 목록/필터 0건 상태 분리.
+- 반응형: 3열 → 900px 2열 → 620px 1열, 카드 스테퍼·필터는 320px에서 넘침 없음.
+
+## 검증 상태
+
+- `tests/public-dashboard.test.ts` 6개: 상수 계약, 파라미터 검증/클램프, 조합 필터, 기간 포맷, 스테퍼 클램프, 공유 정렬 순서.
+- dev 서버 실검증: 3개 데모 사건 카드·배지·스테퍼 렌더, `?category=derivative` 1건, `?status=concluded` 1건, 조합 0건 빈 상태.
+- `npm test` 80개, typecheck, lint, build 통과.
+- 데모 사건 3건(demo-coupang/demo-derivative/demo-closed)이 DB에 발행 상태로 남아 있음 — WEB-002 상세 검증에 재사용.
