@@ -7,5 +7,7 @@ test('development environment example points to the shared PostgreSQL host', asy
   const databaseUrl = example.match(/^DATABASE_URL=(.+)$/m)?.[1]
 
   assert.ok(databaseUrl, 'DATABASE_URL must be documented')
-  assert.equal(new URL(databaseUrl).hostname, 'dev.devfor.link')
+  const parsed = new URL(databaseUrl)
+  assert.equal(parsed.hostname, 'dev.devfor.link')
+  assert.equal(parsed.pathname, '/classaction')
 })

@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import type { CollectionConfig } from 'payload'
+import { AuditLogs } from '../src/collections/AuditLogs'
+import { Banners } from '../src/collections/Banners'
+import { FAQs } from '../src/collections/FAQs'
+import { Lawsuits } from '../src/collections/Lawsuits'
+import { Notices } from '../src/collections/Notices'
+import { Popups } from '../src/collections/Popups'
+import { Users } from '../src/collections/Users'
+
+function field(collection: CollectionConfig, name: string): Record<string, unknown> | undefined {
+  const candidate = collection.fields?.find((entry) => 'name' in entry && entry.name === name)
+  return candidate as unknown as Record<string, unknown> | undefined
+}
+
+test('lawsuit schema keeps its public status, recruitment status and stage independent', () => {
+  assert.equal(field(Lawsuits, 'slug')?.unique, true)
+  assert.equal(field(Lawsuits, 'stage')?.type, 'number')
+  assert.equal(field(Lawsuits, 'recruitmentStatus')?.type, 'select')
+  assert.equal(field(Lawsuits, 'publicationStatus')?.type, 'select')
+  assert.equal(field(Lawsuits, 'deletedAt')?.type, 'date')
+  assert.equal(field(Lawsuits, 'contentBlocks')?.type, 'json')
+})
+
+test('notices and FAQs can relate to lawsuits and FAQs have stable ordering', () => {
+  assert.equal(field(Notices, 'lawsuit')?.type, 'relationship')
+  assert.equal(field(FAQs, 'lawsuit')?.type, 'relationship')
+  assert.equal(field(FAQs, 'sortOrder')?.index, true)
+  assert.equal(FAQs.defaultSort, 'sortOrder')
+  assert.equal(Banners.defaultSort, 'sortOrder')
+})
+
+test('popup window validation accepts only a strictly later end', async () => {
+  const validate = field(Popups, 'endAt')?.validate as
+    | ((value: string, args: { siblingData: Record<string, unknown> }) => boolean | string | Promise<boolean | string>)
+    | undefined
+  assert.equal(typeof validate, 'function')
+  assert.equal(await validate?.('2026-10-06T12:00:01.000Z', { siblingData: { startAt: '2026-10-06T12:00:00.000Z' } }), true)
+  assert.notEqual(await validate?.('2026-10-06T12:00:00.000Z', { siblingData: { startAt: '2026-10-06T12:00:00.000Z' } }), true)
+})
+
+test('anonymous users cannot query user or audit records or hard delete content', async () => {
+  const usersRead = Users.access?.read
+  const auditRead = AuditLogs.access?.read
+  const lawsuitDelete = Lawsuits.access?.delete
+  assert.equal(typeof usersRead, 'function')
+  assert.equal(typeof auditRead, 'function')
+  assert.equal(await usersRead?.({ req: { user: null } } as never), false)
+  assert.equal(await auditRead?.({ req: { user: null } } as never), false)
+  assert.equal(typeof lawsuitDelete, 'function')
+  assert.equal(await lawsuitDelete?.({ req: { user: null } } as never), false)
+  assert.equal(field(Banners, 'sortOrder')?.index, true)
+})
+
+test('public content hides audit reasons and first admin registration is disabled', async () => {
+  for (const collection of [Lawsuits, Notices, FAQs, Popups, Banners]) {
+    const read = (field(collection, 'auditReason')?.access as { read?: (args: { req: { user: unknown } }) => boolean })?.read
+    assert.equal(typeof read, 'function', `${collection.slug} auditReason must have read access control`)
+    assert.equal(read?.({ req: { user: null } }), false)
+    assert.equal(read?.({ req: { user: { id: 1 } } }), true)
+  }
+  const endpoints = Users.endpoints === false ? [] : Users.endpoints ?? []
+  const firstRegister = endpoints.find(({ path, method }) => path === '/first-register' && method === 'post')
+  assert.ok(firstRegister, 'the public initial registration endpoint must be overridden')
+  assert.equal((await firstRegister.handler({} as never)).status, 403)
+})

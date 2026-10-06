@@ -1,0 +1,37 @@
+import type { CollectionConfig } from 'payload'
+import { canReadPublicOrAuthenticated, canWriteAuthenticated, denyAccess } from '../policies/content-policies.mjs'
+import { recordContentAudit } from '../hooks/record-content-audit'
+
+export const FAQs: CollectionConfig = {
+  slug: 'faqs',
+  defaultSort: 'sortOrder',
+  admin: { useAsTitle: 'question', defaultColumns: ['question', 'lawsuit', 'sortOrder', 'publicationStatus'] },
+  access: {
+    read: canReadPublicOrAuthenticated,
+    create: canWriteAuthenticated,
+    update: canWriteAuthenticated,
+    delete: denyAccess,
+  },
+  hooks: { afterChange: [recordContentAudit] },
+  fields: [
+    { name: 'question', type: 'text', required: true },
+    { name: 'answer', type: 'json', required: true },
+    { name: 'lawsuit', type: 'relationship', relationTo: 'lawsuits', index: true },
+    { name: 'sortOrder', type: 'number', required: true, defaultValue: 0, min: 0, index: true },
+    {
+      name: 'publicationStatus',
+      type: 'select',
+      required: true,
+      defaultValue: 'draft',
+      options: [
+        { label: '초안', value: 'draft' },
+        { label: '발행', value: 'published' },
+        { label: '비공개', value: 'private' },
+      ],
+      index: true,
+    },
+    { name: 'publishedAt', type: 'date', index: true },
+    { name: 'deletedAt', type: 'date', index: true },
+    { name: 'auditReason', type: 'textarea', access: { read: ({ req }) => Boolean(req.user) }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
+  ],
+}

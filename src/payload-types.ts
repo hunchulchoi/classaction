@@ -68,6 +68,12 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
+    lawsuits: Lawsuit;
+    notices: Notice;
+    faqs: Faq;
+    popups: Popup;
+    banners: Banner;
+    'audit-logs': AuditLog;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -76,6 +82,12 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
+    lawsuits: LawsuitsSelect<false> | LawsuitsSelect<true>;
+    notices: NoticesSelect<false> | NoticesSelect<true>;
+    faqs: FaqsSelect<false> | FaqsSelect<true>;
+    popups: PopupsSelect<false> | PopupsSelect<true>;
+    banners: BannersSelect<false> | BannersSelect<true>;
+    'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -85,8 +97,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'site-settings': SiteSetting;
+  };
+  globalsSelect: {
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -143,6 +159,171 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lawsuits".
+ */
+export interface Lawsuit {
+  id: number;
+  title: string;
+  slug: string;
+  summary?: string | null;
+  recruitmentDeadline?: string | null;
+  recruitmentStatus: 'recruiting' | 'recruitmentClosed' | 'inProgress' | 'concluded';
+  stage: number;
+  contentBlocks?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  applicationUrl?: string | null;
+  showCTA?: boolean | null;
+  ctaPriority?: number | null;
+  publicationStatus: 'draft' | 'published' | 'private';
+  publishedAt?: string | null;
+  deletedAt?: string | null;
+  /**
+   * 상태 변경이나 복원 사유를 기록합니다.
+   */
+  auditReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notices".
+ */
+export interface Notice {
+  id: number;
+  title: string;
+  slug: string;
+  lawsuit?: (number | null) | Lawsuit;
+  contentBlocks?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  publicationStatus: 'draft' | 'published' | 'private';
+  publishedAt?: string | null;
+  deletedAt?: string | null;
+  /**
+   * 상태 변경이나 복원 사유를 기록합니다.
+   */
+  auditReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faqs".
+ */
+export interface Faq {
+  id: number;
+  question: string;
+  answer:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  lawsuit?: (number | null) | Lawsuit;
+  sortOrder: number;
+  publicationStatus: 'draft' | 'published' | 'private';
+  publishedAt?: string | null;
+  deletedAt?: string | null;
+  /**
+   * 상태 변경이나 복원 사유를 기록합니다.
+   */
+  auditReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "popups".
+ */
+export interface Popup {
+  id: number;
+  title: string;
+  body?: string | null;
+  startAt: string;
+  endAt: string;
+  publicationStatus: 'draft' | 'published' | 'private';
+  publishedAt?: string | null;
+  deletedAt?: string | null;
+  /**
+   * 상태 변경이나 복원 사유를 기록합니다.
+   */
+  auditReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "banners".
+ */
+export interface Banner {
+  id: number;
+  title: string;
+  body?: string | null;
+  position: 'top' | 'hero' | 'bottom';
+  sortOrder: number;
+  destinationUrl?: string | null;
+  isActive?: boolean | null;
+  publicationStatus: 'draft' | 'published' | 'private';
+  publishedAt?: string | null;
+  deletedAt?: string | null;
+  /**
+   * 상태 변경이나 복원 사유를 기록합니다.
+   */
+  auditReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs".
+ */
+export interface AuditLog {
+  id: number;
+  resource: string;
+  resourceId: string;
+  action: 'create' | 'update';
+  actor?: (number | null) | User;
+  occurredAt: string;
+  reason?: string | null;
+  beforeData?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  afterData?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -164,10 +345,35 @@ export interface PayloadKv {
  */
 export interface PayloadLockedDocument {
   id: number;
-  document?: {
-    relationTo: 'users';
-    value: number | User;
-  } | null;
+  document?:
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null)
+    | ({
+        relationTo: 'lawsuits';
+        value: number | Lawsuit;
+      } | null)
+    | ({
+        relationTo: 'notices';
+        value: number | Notice;
+      } | null)
+    | ({
+        relationTo: 'faqs';
+        value: number | Faq;
+      } | null)
+    | ({
+        relationTo: 'popups';
+        value: number | Popup;
+      } | null)
+    | ({
+        relationTo: 'banners';
+        value: number | Banner;
+      } | null)
+    | ({
+        relationTo: 'audit-logs';
+        value: number | AuditLog;
+      } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
@@ -235,6 +441,110 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lawsuits_select".
+ */
+export interface LawsuitsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  recruitmentDeadline?: T;
+  recruitmentStatus?: T;
+  stage?: T;
+  contentBlocks?: T;
+  applicationUrl?: T;
+  showCTA?: T;
+  ctaPriority?: T;
+  publicationStatus?: T;
+  publishedAt?: T;
+  deletedAt?: T;
+  auditReason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notices_select".
+ */
+export interface NoticesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  lawsuit?: T;
+  contentBlocks?: T;
+  publicationStatus?: T;
+  publishedAt?: T;
+  deletedAt?: T;
+  auditReason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faqs_select".
+ */
+export interface FaqsSelect<T extends boolean = true> {
+  question?: T;
+  answer?: T;
+  lawsuit?: T;
+  sortOrder?: T;
+  publicationStatus?: T;
+  publishedAt?: T;
+  deletedAt?: T;
+  auditReason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "popups_select".
+ */
+export interface PopupsSelect<T extends boolean = true> {
+  title?: T;
+  body?: T;
+  startAt?: T;
+  endAt?: T;
+  publicationStatus?: T;
+  publishedAt?: T;
+  deletedAt?: T;
+  auditReason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "banners_select".
+ */
+export interface BannersSelect<T extends boolean = true> {
+  title?: T;
+  body?: T;
+  position?: T;
+  sortOrder?: T;
+  destinationUrl?: T;
+  isActive?: T;
+  publicationStatus?: T;
+  publishedAt?: T;
+  deletedAt?: T;
+  auditReason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs_select".
+ */
+export interface AuditLogsSelect<T extends boolean = true> {
+  resource?: T;
+  resourceId?: T;
+  action?: T;
+  actor?: T;
+  occurredAt?: T;
+  reason?: T;
+  beforeData?: T;
+  afterData?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -272,6 +582,38 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  siteTitle: string;
+  contactPhone?: string | null;
+  contactEmail?: string | null;
+  mainCtaEnabled?: boolean | null;
+  mainCtaLabel?: string | null;
+  mainCtaUrl?: string | null;
+  bannerDisplayLimit: number;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  siteTitle?: T;
+  contactPhone?: T;
+  contactEmail?: T;
+  mainCtaEnabled?: T;
+  mainCtaLabel?: T;
+  mainCtaUrl?: T;
+  bannerDisplayLimit?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -1,0 +1,36 @@
+import type { CollectionConfig } from 'payload'
+import { canReadPublicOrAuthenticated, canWriteAuthenticated, denyAccess } from '../policies/content-policies.mjs'
+import { recordContentAudit } from '../hooks/record-content-audit'
+
+export const Notices: CollectionConfig = {
+  slug: 'notices',
+  admin: { useAsTitle: 'title', defaultColumns: ['title', 'lawsuit', 'publicationStatus', 'updatedAt'] },
+  access: {
+    read: canReadPublicOrAuthenticated,
+    create: canWriteAuthenticated,
+    update: canWriteAuthenticated,
+    delete: denyAccess,
+  },
+  hooks: { afterChange: [recordContentAudit] },
+  fields: [
+    { name: 'title', type: 'text', required: true, index: true },
+    { name: 'slug', type: 'text', required: true, unique: true, index: true },
+    { name: 'lawsuit', type: 'relationship', relationTo: 'lawsuits', index: true },
+    { name: 'contentBlocks', type: 'json', defaultValue: [] },
+    {
+      name: 'publicationStatus',
+      type: 'select',
+      required: true,
+      defaultValue: 'draft',
+      options: [
+        { label: '초안', value: 'draft' },
+        { label: '발행', value: 'published' },
+        { label: '비공개', value: 'private' },
+      ],
+      index: true,
+    },
+    { name: 'publishedAt', type: 'date', index: true },
+    { name: 'deletedAt', type: 'date', index: true },
+    { name: 'auditReason', type: 'textarea', access: { read: ({ req }) => Boolean(req.user) }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
+  ],
+}

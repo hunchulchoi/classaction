@@ -1,0 +1,51 @@
+import type { CollectionConfig } from 'payload'
+import { canReadPublicPopupsOrAuthenticated, canWriteAuthenticated, denyAccess, isValidTimeWindow } from '../policies/content-policies.mjs'
+import { recordContentAudit } from '../hooks/record-content-audit'
+
+export const Popups: CollectionConfig = {
+  slug: 'popups',
+  admin: { useAsTitle: 'title', defaultColumns: ['title', 'startAt', 'endAt', 'publicationStatus'] },
+  access: {
+    read: canReadPublicPopupsOrAuthenticated,
+    create: canWriteAuthenticated,
+    update: canWriteAuthenticated,
+    delete: denyAccess,
+  },
+  hooks: { afterChange: [recordContentAudit] },
+  fields: [
+    { name: 'title', type: 'text', required: true },
+    { name: 'body', type: 'textarea' },
+    {
+      name: 'startAt',
+      type: 'date',
+      required: true,
+      admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'yyyy-MM-dd HH:mm' } },
+    },
+    {
+      name: 'endAt',
+      type: 'date',
+      required: true,
+      admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'yyyy-MM-dd HH:mm' } },
+      validate: (value: unknown, options: { siblingData: unknown }) => {
+        const startAt = (options.siblingData as { startAt?: unknown } | undefined)?.startAt
+        if (!value || !startAt) return true
+        return isValidTimeWindow(startAt, value) || '종료 시각은 시작 시각보다 늦어야 합니다.'
+      },
+    },
+    {
+      name: 'publicationStatus',
+      type: 'select',
+      required: true,
+      defaultValue: 'draft',
+      options: [
+        { label: '초안', value: 'draft' },
+        { label: '발행', value: 'published' },
+        { label: '비공개', value: 'private' },
+      ],
+      index: true,
+    },
+    { name: 'publishedAt', type: 'date', index: true },
+    { name: 'deletedAt', type: 'date', index: true },
+    { name: 'auditReason', type: 'textarea', access: { read: ({ req }) => Boolean(req.user) }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
+  ],
+}
