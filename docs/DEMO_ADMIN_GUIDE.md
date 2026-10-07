@@ -26,8 +26,8 @@
 
 1. **데모 계정 설정 및 보장 함수** (`src/config/demo-admin.ts`):
    - `ensureDemoAdmin(payload)`: 서버 기동 또는 시드 실행 시 `demo@jihyanglaw.com` 계정이 항상 `admin` 역할과 지정된 비밀번호로 존재하도록 보장.
-2. **원클릭 로그인 Route Handler** (`src/app/(frontend)/api/demo-login/route.ts`):
-   - 계정 검증 및 Payload 세션 토큰(`payload-token`) 쿠키 발행 후 `/admin`으로 303 Redirect.
+2. **원클릭 로그인 Route Handler** (`src/app/(frontend)/api/demo-login/route.ts`, `src/config/demo-admin.ts`):
+   - 계정 검증 및 Payload 세션 토큰(`payload-token`) 쿠키 발행 후 도메인/호스트 종속성(`localhost:3000` 등)을 배제한 브라우저 상대 경로(`Location: /admin`) 303 Redirect 및 HTML 폴백 반환.
 3. **공개 헤더 UI 연동** (`src/components/public/SiteHeaderView.tsx`, `src/app/(frontend)/styles.css`):
    - 데모 로그인 바로가기 버튼 제공 및 반응형 모바일 스타일 지원.
 4. **관리자 로그인 화면 커스텀 컴포넌트** (`src/components/admin/DemoLoginButton.tsx`, `src/payload.config.ts`):

@@ -73,4 +73,16 @@ test('DemoLoginButton renders one-click login button and credentials guide', asy
   assert.match(html, /JihyangDemo2026!/)
 })
 
+test('createDemoLoginResponse sets relative Location: /admin without absolute host/URL', async () => {
+  const { createDemoLoginResponse } = await import('../src/config/demo-admin')
+  const res = createDemoLoginResponse('mock-token-xyz', false)
+
+  assert.equal(res.status, 303)
+  assert.equal(res.headers.get('location'), '/admin')
+  assert.doesNotMatch(res.headers.get('location') ?? '', /localhost/)
+  assert.doesNotMatch(res.headers.get('location') ?? '', /^https?:\/\//)
+  assert.match(res.headers.get('set-cookie') ?? '', /payload-token=mock-token-xyz/)
+})
+
+
 

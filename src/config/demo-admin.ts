@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import { NextResponse } from 'next/server'
 
 export const DEMO_ADMIN = {
   email: 'demo@jihyanglaw.com',
@@ -44,3 +45,32 @@ export async function ensureDemoAdmin(payload: Payload): Promise<{ id: string | 
 
   return { id: created.id, created: true }
 }
+
+/**
+ * 데모 로그인 응답 생성:
+ * 절대 URL(localhost:3000 등)을 배제하고 브라우저 상대 경로(/admin)로 리다이렉트합니다.
+ */
+export function createDemoLoginResponse(token: string, isJson: boolean): NextResponse {
+  const htmlBody = `<!DOCTYPE html><html><head><meta http-equiv="refresh" content="0;url=/admin"><script>window.location.replace('/admin');</script></head><body><p><a href="/admin">/admin으로 이동</a></p></body></html>`
+
+  const response = isJson
+    ? NextResponse.json({ success: true, redirect: '/admin' })
+    : new NextResponse(htmlBody, {
+        status: 303,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          Location: '/admin',
+        },
+      })
+
+  response.cookies.set('payload-token', token, {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 2 * 60 * 60, // 2 hours
+  })
+
+  return response
+}
+
