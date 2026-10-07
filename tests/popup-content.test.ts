@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { parsePopupContent } from '../src/popups/content'
+import { parsePopupContent, popupDismissIndex, visiblePopups } from '../src/popups/content'
 import { PopupLayer } from '../src/components/public/PopupLayer'
 
 test('parsePopupContent preserves reference popup section headings and paragraph breaks', () => {
@@ -11,6 +11,14 @@ test('parsePopupContent preserves reference popup section headings and paragraph
     { heading: '신청 유의사항', text: '담당 법무법인과 상의하세요.' },
   ])
   assert.deepEqual(parsePopupContent('첫 문단\n둘째 문단'), [{ heading: '', text: '첫 문단\n둘째 문단' }])
+})
+
+test('hiding popups for today suppresses the full queue while per-popup preferences remain supported', () => {
+  const popups = [{ id: 1 }, { id: 2 }]
+  assert.deepEqual(visiblePopups(popups, new Set(), true), [])
+  assert.deepEqual(visiblePopups(popups, new Set(['1']), false), [{ id: 2 }])
+  assert.equal(popupDismissIndex(0, popups.length, true), popups.length, 'hide today closes the mounted queue too')
+  assert.equal(popupDismissIndex(0, popups.length, false), 1, 'ordinary close advances to the next popup')
 })
 
 test('PopupLayer renders demo CTA labels without a URL as a close button', () => {

@@ -58,6 +58,7 @@ test('parseSearchParams validates and clamps inputs', () => {
   assert.equal(parseSearchParams({ q: 'x', sort: 'latest' }).sort, 'latest')
   assert.equal(parseSearchParams({ q: 'x', type: 'bogus' }).type, undefined)
   assert.equal(parseSearchParams({ q: 'x', type: 'faq' }).type, 'faq')
+  assert.equal(parseSearchParams({ q: 'x', type: 'case' }).type, 'lawsuit')
 })
 
 test('buildSearchQuery scopes to the nori fields and safe filters', () => {

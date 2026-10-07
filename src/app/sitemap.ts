@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { siteUrl } from '@/lawsuits/site'
@@ -7,7 +8,7 @@ export const dynamic = 'force-dynamic'
 
 /** 공개·미삭제 콘텐츠만 sitemap에 싣는다 (SYS-301). 공지는 부모 사건도 공개여야 한다. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = siteUrl()
+  const base = siteUrl(process.env, await headers())
   const payload = await getPayload({ config })
   const [lawsuits, notices] = await Promise.all([
     payload.find({

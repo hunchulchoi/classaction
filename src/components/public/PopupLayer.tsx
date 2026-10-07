@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { parsePopupContent } from '@/popups/content'
+import { parsePopupContent, popupDismissIndex, visiblePopups } from '@/popups/content'
 
 export interface PopupDoc {
   id: number | string
@@ -13,6 +13,7 @@ export interface PopupDoc {
 }
 
 const hideKey = (id: number | string) => `popup-hide-${id}`
+const hideAllKey = 'popup-hide-all-today'
 
 function isHidden(id: number | string): boolean {
   try {
@@ -20,6 +21,15 @@ function isHidden(id: number | string): boolean {
     return !!until && Date.parse(until) > Date.now()
   } catch {
     return false
+  }
+}
+
+function visibleQueue(popups: PopupDoc[]): PopupDoc[] {
+  try {
+    const hideAll = Date.parse(localStorage.getItem(hideAllKey) ?? '') > Date.now()
+    return visiblePopups(popups, new Set(popups.filter((popup) => isHidden(popup.id)).map((popup) => String(popup.id))), hideAll)
+  } catch {
+    return popups
   }
 }
 
@@ -31,7 +41,7 @@ function kstMidnight(): string {
 
 /** 예약 팝업 (UI-202): 배경 스크롤 잠금·포커스·Esc·오늘 안 보기·스크롤 안내 소멸. */
 export function PopupLayer({ popups }: { popups: PopupDoc[] }) {
-  const [queue] = useState(() => popups.filter((p) => !isHidden(p.id)))
+  const [queue] = useState(() => visibleQueue(popups))
   const [index, setIndex] = useState(0)
   const dialogRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -44,13 +54,22 @@ export function PopupLayer({ popups }: { popups: PopupDoc[] }) {
   const close = useCallback((hideToday: boolean) => {
     if (hideToday && current) {
       try {
-        localStorage.setItem(hideKey(current.id), kstMidnight())
+        localStorage.setItem(hideAllKey, kstMidnight())
       } catch {
         // 저장 실패 시에도 팝업은 닫는다
       }
     }
-    setIndex((i) => i + 1)
+    setIndex((i) => popupDismissIndex(i, queue.length, hideToday))
   }, [current])
+
+  useEffect(() => {
+    if (!current) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [current, close])
 
   useEffect(() => {
     if (!current) return
@@ -69,7 +88,7 @@ export function PopupLayer({ popups }: { popups: PopupDoc[] }) {
     const update = () => {
       const scrollable = el.scrollHeight - el.clientHeight > 12
       setNeedsScroll(scrollable)
-      setReachedEnd(!scrollable || el.scrollTop + el.clientHeight >= el.scrollHeight - 12)
+      setReachedEnd(!scrollable || el.scrollTop > 12)
     }
     update()
     el.addEventListener('scroll', update)
@@ -80,7 +99,6 @@ export function PopupLayer({ popups }: { popups: PopupDoc[] }) {
   const sections = parsePopupContent(current.body ?? '')
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') close(false)
     if (e.key === 'Tab' && dialogRef.current) {
       const focusables = dialogRef.current.querySelectorAll<HTMLElement>('a[href], button, [tabindex]:not([tabindex="-1"])')
       const first = focusables[0]

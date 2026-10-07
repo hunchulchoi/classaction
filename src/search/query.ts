@@ -26,7 +26,7 @@ export function parseSearchParams(raw: Record<string, string | string[] | undefi
   const status = pick('status')
   return {
     q: (pick('q') ?? '').slice(0, 100),
-    type: type && (SEARCH_TYPES as readonly string[]).includes(type) ? (type as SearchType) : undefined,
+    type: type === 'case' ? 'lawsuit' : type && (SEARCH_TYPES as readonly string[]).includes(type) ? (type as SearchType) : undefined,
     lawsuitId: Number.isInteger(Number(pick('lawsuitId'))) && Number(pick('lawsuitId')) > 0 ? Number(pick('lawsuitId')) : undefined,
     status: status && STATUS_VALUES.includes(status) ? status : undefined,
     sort: sort === 'latest' ? 'latest' : 'relevance',

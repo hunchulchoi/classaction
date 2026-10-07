@@ -3,6 +3,19 @@ export interface PopupSection {
   text: string
 }
 
+export function visiblePopups<T extends { id: number | string }>(
+  popups: T[],
+  hiddenIds: Set<string>,
+  hideAll: boolean,
+): T[] {
+  return hideAll ? [] : popups.filter((popup) => !hiddenIds.has(String(popup.id)))
+}
+
+export function popupDismissIndex(currentIndex: number, queueLength: number, hideToday: boolean): number {
+  return hideToday ? queueLength : currentIndex + 1
+}
+
+
 /** Parse the `## heading` and blank-line convention used by the reference demo. */
 export function parsePopupContent(body: string): PopupSection[] {
   const sections: PopupSection[] = []
