@@ -88,3 +88,9 @@ Constraints: no readable text, no numbers, no logos, no watermark, no people, no
 
 - 최종 프로젝트 전체 `npm run typecheck`, `npm run lint`, `npm run build` 통과. 시드 테스트의 미사용 import도 제거했다.
 - 데모 위젯 기준으로 데스크톱 배너를 우측 상단 180px 패널로, 모바일 신청 CTA를 화면 하단 전체폭 바로 맞췄다.
+
+## 릴리스 v0.1.1
+
+- 기존 `v0.1.0` 이후 참조 디자인·생성 이미지·공식 로고·파비콘 변경을 포함하는 후속 릴리스다.
+- 원격 main의 배포 Dockerfile·Portainer 스택·health API·운영 문서 변경을 병합해 함께 보존한다.
+- 릴리스는 커밋된 변경만 포함하며, 다른 작업에서 작성 중인 미커밋 관리자/디자인 변경은 포함하지 않는다.
