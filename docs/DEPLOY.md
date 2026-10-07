@@ -1,13 +1,14 @@
 # 배포 (devfor.link)
 
-- URL: <https://classaction.devfor.link> (Traefik + Let's Encrypt, Sablier scale-to-zero)
-- 스택: Portainer `classaction` (ID 26), GitOps — `choihunchul/classaction` `refs/heads/main`의 `compose.yaml`
+- URL: <https://classaction.devfor.link> (Cloudflare Tunnel → Traefik + Let's Encrypt, Sablier scale-to-zero)
+- 스택: Portainer `classaction` (ID 26) — **portainer2.devfor.link** 사용
+- GitOps — `choihunchul/classaction` `refs/heads/main`의 `compose.yaml`
 
 ## 배포 흐름
 
 1. `main`에 코드 push
 2. `git tag vX.Y.Z && git push origin vX.Y.Z`
-3. Forgejo webhook(`refs/tags/*` push) → Portainer stack webhook 호출
+3. Forgejo webhook(`refs/tags/*` push) → `portainer2.devfor.link` stack webhook 호출
 4. Portainer가 최신 `main`을 pull → `docker compose up`으로 이미지 리빌드·재배포
    (`forceUpdate`라 같은 커밋의 태그 재push도 리빌드됨)
 
@@ -53,3 +54,7 @@ Stacks > classaction > Environment variables에서 관리. `${VAR:?}`는 필수 
 
 - 2026-10-07 스택 신규 배포 완료. 태그 push → 리빌드 자동화 연결.
   `output: 'standalone'`은 `next start` 미지원으로 제거.
+- 2026-10-07 Cloudflare Tunnel ingress에 `classaction.devfor.link` 추가 및 DNS CNAME 연결.
+  Forgejo webhook을 `portainer2.devfor.link`로 변경(웹훅 UUID 동일).
+  Traefik `dynamic.yml`에 `sablier-classaction@file` 미들웨어 추가 — 신규 sablier 그룹은
+  `~/workspace/conf/traefik/dynamic.yml`에 미들웨어 정의가 없으면 라우터 404 발생.
