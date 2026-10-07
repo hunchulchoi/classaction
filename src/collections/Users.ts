@@ -3,8 +3,10 @@ import { canManageUsers, canReadUser, denyAccess } from '../policies/content-pol
 
 export const Users: CollectionConfig = {
   slug: 'users',
+  labels: { singular: '사용자', plural: '사용자' },
   admin: {
     useAsTitle: 'email',
+    group: '설정',
     hidden: ({ user }) => user?.role !== 'admin',
   },
   auth: {
@@ -39,6 +41,7 @@ export const Users: CollectionConfig = {
     {
       name: 'role',
       type: 'select',
+      label: '권한 역할',
       required: true,
       defaultValue: 'editor',
       index: true,

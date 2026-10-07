@@ -7,7 +7,12 @@ import { normalizePopupButtonAfterRead, normalizePopupButtonBeforeSave } from '.
 
 export const Popups: CollectionConfig = {
   slug: 'popups',
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'startAt', 'endAt', 'publicationStatus'] },
+  labels: { singular: '팝업', plural: '팝업' },
+  admin: {
+    useAsTitle: 'title',
+    group: '노출 관리',
+    defaultColumns: ['title', 'startAt', 'endAt', 'publicationStatus'],
+  },
   versions: {
     drafts: { autosave: { interval: 1000 }, validate: false },
     maxPerDoc: 100,
@@ -21,9 +26,9 @@ export const Popups: CollectionConfig = {
   },
   hooks: { beforeValidate: [normalizePopupButtonBeforeSave], beforeChange: [syncDeletedBy, validateRestore], afterRead: [normalizePopupButtonAfterRead], afterChange: [recordContentAudit] },
   fields: [
-    { name: 'title', type: 'text', required: true },
-    { name: 'body', type: 'textarea' },
-    { name: 'image', type: 'relationship', relationTo: 'media' },
+    { name: 'title', type: 'text', label: '팝업 제목', required: true },
+    { name: 'body', type: 'textarea', label: '팝업 내용' },
+    { name: 'image', type: 'relationship', label: '대표 이미지', relationTo: 'media' },
     { name: 'buttonUrl', type: 'text', label: '버튼 링크 (선택)', admin: { description: '비워두면 안내 팝업으로 표시하며 닫기 버튼만 제공합니다. 링크를 입력하면 이동 버튼이 추가됩니다.' }, validate: (value: unknown) => isAllowedWebURL(value) || '링크는 http 또는 https 주소여야 합니다.' },
     { name: 'buttonLabel', type: 'text', label: '버튼 문구 (선택)', admin: { condition: (_data, siblingData) => Boolean(typeof siblingData?.buttonUrl === 'string' && siblingData.buttonUrl.trim()), description: '비워두면 자세히 보기를 사용합니다. 링크가 있는 경우에만 표시됩니다.' } },
     { name: 'isActive', type: 'checkbox', label: '노출 활성', defaultValue: true, index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
@@ -31,12 +36,14 @@ export const Popups: CollectionConfig = {
     {
       name: 'startAt',
       type: 'date',
+      label: '노출 시작일시',
       required: true,
       admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'yyyy-MM-dd HH:mm' } },
     },
     {
       name: 'endAt',
       type: 'date',
+      label: '노출 종료일시',
       required: true,
       admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'yyyy-MM-dd HH:mm' } },
       validate: (value: unknown, options: { siblingData: unknown }) => {
@@ -49,6 +56,7 @@ export const Popups: CollectionConfig = {
       name: 'publicationStatus',
       access: { create: canManageSensitiveContent, update: canManageSensitiveContent },
       type: 'select',
+      label: '게시 상태',
       required: true,
       defaultValue: 'draft',
       options: [
@@ -58,8 +66,8 @@ export const Popups: CollectionConfig = {
       ],
       index: true,
     },
-    { name: 'publishedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
+    { name: 'publishedAt', type: 'date', label: '발행 시각', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
     ...deletedAtFields(),
-    { name: 'auditReason', type: 'textarea', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
+    { name: 'auditReason', type: 'textarea', label: '변경 사유', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
   ],
 }

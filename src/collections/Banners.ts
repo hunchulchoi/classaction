@@ -6,9 +6,11 @@ import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
 
 export const Banners: CollectionConfig = {
   slug: 'banners',
+  labels: { singular: '배너', plural: '배너' },
   defaultSort: 'sortOrder',
   admin: {
     useAsTitle: 'title',
+    group: '노출 관리',
     defaultColumns: ['title', 'position', 'sortOrder', 'publicationStatus'],
     components: { edit: { Status: '@/components/admin/PublicationStatus#PublicationStatus' } },
   },
@@ -25,21 +27,22 @@ export const Banners: CollectionConfig = {
   },
   hooks: { beforeChange: [syncDeletedBy, validateRestore], afterChange: [recordContentAudit] },
   fields: [
-    { name: 'title', type: 'text', required: true },
-    { name: 'body', type: 'textarea' },
-    { name: 'image', type: 'relationship', relationTo: 'media' },
-    { name: 'position', type: 'select', required: true, options: [
+    { name: 'title', type: 'text', label: '배너 제목', required: true },
+    { name: 'body', type: 'textarea', label: '배너 문구/설명' },
+    { name: 'image', type: 'relationship', label: '배너 이미지', relationTo: 'media' },
+    { name: 'position', type: 'select', label: '노출 위치', required: true, options: [
       { label: '상단', value: 'top' },
       { label: '메인', value: 'hero' },
       { label: '하단', value: 'bottom' },
     ] },
-    { name: 'sortOrder', type: 'number', required: true, defaultValue: 0, min: 0, index: true },
-    { name: 'destinationUrl', type: 'text', validate: (value: unknown) => isAllowedWebURL(value) || '링크는 http 또는 https 주소여야 합니다.' },
-    { name: 'isActive', type: 'checkbox', defaultValue: true, index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
+    { name: 'sortOrder', type: 'number', label: '표시 순서', required: true, defaultValue: 0, min: 0, index: true },
+    { name: 'destinationUrl', type: 'text', label: '이동 링크 (URL)', validate: (value: unknown) => isAllowedWebURL(value) || '링크는 http 또는 https 주소여야 합니다.' },
+    { name: 'isActive', type: 'checkbox', label: '노출 활성', defaultValue: true, index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
     {
       name: 'publicationStatus',
       access: { create: canManageSensitiveContent, update: canManageSensitiveContent },
       type: 'select',
+      label: '게시 상태',
       required: true,
       defaultValue: 'draft',
       options: [
@@ -49,8 +52,8 @@ export const Banners: CollectionConfig = {
       ],
       index: true,
     },
-    { name: 'publishedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
+    { name: 'publishedAt', type: 'date', label: '발행 시각', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
     ...deletedAtFields(),
-    { name: 'auditReason', type: 'textarea', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
+    { name: 'auditReason', type: 'textarea', label: '변경 사유', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
   ],
 }

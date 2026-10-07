@@ -259,3 +259,42 @@ test('assignee is selectable but never replaces the audit actor', async () => {
     assert.notEqual(assignee.required, true, '담당자 미선택 상태도 저장 가능해야 안내가 동작')
   }
 })
+
+test('all collections and globals have Korean labels and admin groups (no English names)', async () => {
+  const { Users } = await import('../src/collections/Users')
+  const { Lawsuits } = await import('../src/collections/Lawsuits')
+  const { Notices } = await import('../src/collections/Notices')
+  const { FAQs } = await import('../src/collections/FAQs')
+  const { Popups } = await import('../src/collections/Popups')
+  const { Banners } = await import('../src/collections/Banners')
+  const { AuditLogs } = await import('../src/collections/AuditLogs')
+  const { Media } = await import('../src/collections/Media')
+  const { SiteSettings } = await import('../src/globals/SiteSettings')
+
+  // Check Korean singular and plural labels
+  assert.deepEqual(Users.labels, { singular: '사용자', plural: '사용자' })
+  assert.deepEqual(Lawsuits.labels, { singular: '사건', plural: '사건' })
+  assert.deepEqual(Notices.labels, { singular: '공지사항', plural: '공지사항' })
+  assert.deepEqual(FAQs.labels, { singular: '자주 묻는 질문', plural: '자주 묻는 질문' })
+  assert.deepEqual(Popups.labels, { singular: '팝업', plural: '팝업' })
+  assert.deepEqual(Banners.labels, { singular: '배너', plural: '배너' })
+  assert.deepEqual(AuditLogs.labels, { singular: '감사 로그', plural: '감사 로그' })
+  assert.deepEqual(Media.labels, { singular: '이미지', plural: '이미지 보관함' })
+
+  // Global label
+  assert.equal(SiteSettings.label, '사이트 설정')
+
+  // Grouping: ensure all have Korean groups to prevent default "글로벌" or ungrouped English menus
+  assert.equal(Lawsuits.admin?.group, '콘텐츠')
+  assert.equal(Notices.admin?.group, '콘텐츠')
+  assert.equal(FAQs.admin?.group, '콘텐츠')
+  assert.equal(Media.admin?.group, '콘텐츠')
+
+  assert.equal(Popups.admin?.group, '노출 관리')
+  assert.equal(Banners.admin?.group, '노출 관리')
+
+  assert.equal(SiteSettings.admin?.group, '설정')
+  assert.equal(Users.admin?.group, '설정')
+  assert.equal(AuditLogs.admin?.group, '설정')
+})
+

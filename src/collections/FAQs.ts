@@ -9,9 +9,11 @@ import { removeSearchDoc, syncSearchIndex } from '../hooks/sync-search'
 
 export const FAQs: CollectionConfig = {
   slug: 'faqs',
+  labels: { singular: '자주 묻는 질문', plural: '자주 묻는 질문' },
   defaultSort: 'sortOrder',
   admin: {
     useAsTitle: 'question',
+    group: '콘텐츠',
     defaultColumns: ['question', 'lawsuit', 'sortOrder', 'publicationStatus'],
     components: { edit: { Status: '@/components/admin/PublicationStatus#PublicationStatus' } },
   },

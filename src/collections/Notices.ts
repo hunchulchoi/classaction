@@ -11,8 +11,10 @@ import { ensureUniqueSlug, stampPublishedAt } from '../hooks/lawsuit-admin'
 
 export const Notices: CollectionConfig = {
   slug: 'notices',
+  labels: { singular: '공지사항', plural: '공지사항' },
   admin: {
     useAsTitle: 'title',
+    group: '콘텐츠',
     defaultColumns: ['title', 'lawsuit', 'publicationStatus', 'updatedAt'],
     components: { edit: { Status: '@/components/admin/PublicationStatus#PublicationStatus' } },
   },
