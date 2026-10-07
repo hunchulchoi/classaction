@@ -94,3 +94,7 @@ Constraints: no readable text, no numbers, no logos, no watermark, no people, no
 - 기존 `v0.1.0` 이후 참조 디자인·생성 이미지·공식 로고·파비콘 변경을 포함하는 후속 릴리스다.
 - 원격 main의 배포 Dockerfile·Portainer 스택·health API·운영 문서 변경을 병합해 함께 보존한다.
 - 릴리스는 커밋된 변경만 포함하며, 다른 작업에서 작성 중인 미커밋 관리자/디자인 변경은 포함하지 않는다.
+
+## 헤더와 본문 기준선 보정
+
+헤더도 본문과 동일한 최대 1280px 컨테이너와 좌우 여백을 사용하도록 변경했다. [헤더 정렬 검증](HEADER_ALIGNMENT.md)에 원인·변경과 320~1920px 검증 결과를 기록했다.

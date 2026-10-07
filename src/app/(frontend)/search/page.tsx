@@ -6,6 +6,7 @@ import { parseSearchParams, SEARCH_TYPES } from '@/search/query'
 import { runSearch } from '@/search/run'
 import { SiteHeader } from '@/components/public/SiteHeader'
 import { SiteFooter } from '@/components/public/SiteFooter'
+import { HighlightText } from '@/components/public/HighlightText'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: '검색 | 집단소송센터' }
@@ -62,8 +63,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               <li key={item.id} className="search-result">
                 <a href={item.url}>
                   <span className={`result-type result-type--${item.type}`}>{TYPE_LABELS[item.type] ?? item.type}</span>
-                  <strong>{item.title}</strong>
-                  {item.summary ? <p>{item.summary}</p> : null}
+                  <strong><HighlightText text={item.title} query={params.q} /></strong>
+                  {item.summary ? <p><HighlightText text={item.summary} query={params.q} /></p> : null}
                 </a>
               </li>
             ))}

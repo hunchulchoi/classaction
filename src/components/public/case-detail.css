@@ -1,6 +1,6 @@
 /* Reference demo: the hero and selected tab share the same content width. */
 .case-detail {
-  width: min(100% - 96px, 1184px);
+  width: var(--content-width);
   margin: 40px auto 0;
 }
 
@@ -207,7 +207,6 @@
 
 @media (max-width: 680px) {
   .case-detail {
-    width: calc(100% - 40px);
     margin-top: 24px;
   }
 
@@ -222,12 +221,11 @@
   }
 }
 
-.case-shell > .case-back { width: min(100% - 96px, 1184px); margin: 40px auto 18px; }
+.case-shell > .case-back { width: var(--content-width); margin: 40px auto 18px; }
 .case-shell > .case-back + .case-detail { margin-top: 0; margin-bottom: 80px; }
 .case-detail .case-hero .card-stepper li { font-size: 12px; padding-top: 20px; }
 .case-detail .case-hero .card-stepper li::before { width: 12px; height: 12px; }
 .case-detail .case-hero .card-stepper li::after { top: 5px; }
 @media (max-width: 680px) {
-  .case-shell > .case-back { width: calc(100% - 36px); margin-top: 24px; }
-  .case-detail { width: calc(100% - 36px); }
+  .case-shell > .case-back { margin-top: 24px; }
 }

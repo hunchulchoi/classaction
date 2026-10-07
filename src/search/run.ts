@@ -2,7 +2,8 @@ import type { Payload } from 'payload'
 import { ensureSearchIndex, searchDocs, type SearchHit } from './index'
 import type { SearchDoc } from './extract'
 import type { SearchParams } from './query'
-import { searchRequest } from './query'
+import { buildSuggestionQuery, searchRequest } from './query'
+import { searchSnippet } from './highlight'
 
 export interface SearchResultItem {
   id: string
@@ -60,19 +61,14 @@ async function revalidate(payload: Payload, hits: SearchHit<SearchDoc>[]): Promi
   return ok
 }
 
-const snippet = (body: string): string => {
-  const clean = body.replace(/\s+/g, ' ').trim()
-  return clean.length > 120 ? `${clean.slice(0, 120)}…` : clean
-}
-
 /**
  * 검색 실행: OpenSearch 후보 → PostgreSQL 공개 권한 재검증 → 응답.
  * 재검증된 히트만 반환하며, 다음 페이지는 size+1 관측으로 판정한다.
  */
-export async function runSearch(payload: Payload, params: SearchParams): Promise<{ items: SearchResultItem[]; hasNext: boolean } | undefined> {
+export async function runSearch(payload: Payload, params: SearchParams, mode: 'search' | 'suggest' = 'search'): Promise<{ items: SearchResultItem[]; hasNext: boolean } | undefined> {
   await ensureSearchIndex()
-  const { query, sort, from, size } = searchRequest(params)
-  const found = await searchDocs({ query, sort, from, size })
+  const request = mode === 'suggest' ? buildSuggestionQuery(params) : searchRequest(params)
+  const found = await searchDocs(request)
   if (!found) return undefined
 
   const hits = found.hits
@@ -85,7 +81,7 @@ export async function runSearch(payload: Payload, params: SearchParams): Promise
       id: hit._id,
       type: hit._source.type,
       title: hit._source.title,
-      summary: snippet(hit._source.body),
+      summary: searchSnippet(hit._source.body, params.q),
       url: hit._source.url,
       publishedAt: hit._source.publishedAt,
     }))

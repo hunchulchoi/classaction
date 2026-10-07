@@ -66,3 +66,23 @@ export function searchRequest(params: SearchParams): { query: object; sort?: obj
   const { query, sort } = buildSearchQuery(params)
   return { query, sort, from: (params.page - 1) * params.size, size: params.size + 1 }
 }
+
+export function parseSuggestionParams(raw: Record<string, string | string[] | undefined>): SearchParams {
+  const params = parseSearchParams(raw)
+  return { ...params, q: params.q.trim(), page: 1, size: 5, sort: 'relevance' }
+}
+
+/** Nori prefixes plus literal title matching for incomplete Korean morphology. */
+export function buildSuggestionQuery(params: SearchParams): { query: object; from: number; size: number; timeout: string } {
+  const base = buildSearchQuery(params).query as { bool: { must: object[]; filter: object[] } }
+  const literal = params.q.trim().replace(/[\\*?]/g, '\\$&')
+  return {
+    query: { bool: { filter: base.bool.filter, should: [
+      { multi_match: { query: params.q.trim(), type: 'bool_prefix', fields: ['title'] } },
+      { wildcard: { 'title.keyword': { value: `*${literal}*`, case_insensitive: true } } },
+    ], minimum_should_match: 1 } },
+    from: 0,
+    size: 6,
+    timeout: '500ms',
+  }
+}

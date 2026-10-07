@@ -11,6 +11,7 @@ async function request(path: string, init: RequestInit = {}): Promise<Response |
   if (!base) return undefined
   const res = await fetch(`${base}${path}`, {
     ...init,
+    signal: init.signal ?? AbortSignal.timeout(5000),
     headers: { 'content-type': 'application/json', ...(init.headers ?? {}) },
   })
   return res
@@ -65,7 +66,8 @@ export interface SearchHit<T = SearchDoc> {
 export async function searchDocs(body: object): Promise<{ hits: SearchHit[]; total: number } | undefined> {
   const res = await request(`/${SEARCH_INDEX}/_search`, { method: 'POST', body: JSON.stringify(body) })
   if (!res?.ok) return undefined
-  const json = (await res.json()) as { hits?: { total?: { value?: number } | number; hits?: SearchHit[] } }
+  const json = (await res.json()) as { timed_out?: boolean; hits?: { total?: { value?: number } | number; hits?: SearchHit[] } }
+  if (json.timed_out) return undefined
   const total = typeof json.hits?.total === 'number' ? json.hits.total : (json.hits?.total?.value ?? 0)
   return { hits: json.hits?.hits ?? [], total }
 }
