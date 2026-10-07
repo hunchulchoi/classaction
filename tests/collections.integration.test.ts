@@ -136,9 +136,13 @@ test('unauthenticated REST API filters content and hides user and audit data', {
     const banners = await bannerResponse.json() as { docs: { title: string }[] }
     assert.deepEqual(banners.docs.filter(({ title }) => title.startsWith(prefix)).map(({ title }) => title), [`${prefix} active banner`])
 
-    for (const endpoint of ['/api/users', '/api/audit-logs']) {
+    for (const endpoint of ['/api/users', '/api/audit-logs', '/api/globals/site-settings']) {
       const response = await fetch(`${baseURL}${endpoint}`)
       assert.equal(response.status, 403, `${endpoint} must reject anonymous reads`)
+      if (endpoint === '/api/globals/site-settings') {
+        const deniedSettings = await response.json() as Record<string, unknown>
+        assert.equal(Object.hasOwn(deniedSettings, 'contactEmail'), false, 'denied responses must not serialize settings')
+      }
     }
 
     const anonymousMediaUpload = await fetch(`${baseURL}/api/media`, {
@@ -195,6 +199,9 @@ test('unauthenticated REST API filters content and hides user and audit data', {
     assert.ok(registration.token)
     assert.ok(registration.user?.id)
     const authorization = { authorization: `JWT ${registration.token}` }
+
+    const adminSettingsRead = await fetch(`${baseURL}/api/globals/site-settings`, { headers: authorization })
+    assert.equal(adminSettingsRead.status, 200, 'authenticated administrators retain settings access')
 
     const uploadForm = new FormData()
     uploadForm.append('_payload', JSON.stringify({ alt: 'Integration sample image' }))
@@ -257,6 +264,8 @@ test('unauthenticated REST API filters content and hides user and audit data', {
 
     const editorAudit = await fetch(`${baseURL}/api/audit-logs`, { headers: editorAuthorization })
     assert.equal(editorAudit.status, 403, 'editors must not read audit records')
+    const editorSettingsRead = await fetch(`${baseURL}/api/globals/site-settings`, { headers: editorAuthorization })
+    assert.equal(editorSettingsRead.status, 403, 'editors must not read administrator-only settings')
     const editorSettings = await fetch(`${baseURL}/api/globals/site-settings`, {
       method: 'POST',
       headers: { ...editorAuthorization, 'content-type': 'application/json' },

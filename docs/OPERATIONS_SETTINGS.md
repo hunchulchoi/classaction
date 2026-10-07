@@ -14,3 +14,5 @@
 - `tests/collections.test.ts` 13번째 테스트: 3 컬렉션 assignee 존재·users 관계·선택 필드.
 - `npm test` 97개, typecheck, lint, build 통과. 마이그레이션 `20261006_132032_add_assignee`.
 - 잔여: CDN/캐시 도입 시 갱신 이벤트·실패 재시도 표시, 미배정 목록 뷰 필터.
+
+2026-10-07 재확인 #4: 사이트 설정 익명 API 제한 — [후속 수정](PLANE_RECHECK4_FIXES_2026-10-07.md).

@@ -1,5 +1,5 @@
 import type { GlobalConfig } from 'payload'
-import { canManageUsers, isAllowedWebURL } from '../policies/content-policies.mjs'
+import { canManageUsers, canReadAdmin, isAllowedWebURL } from '../policies/content-policies.mjs'
 import { recordGlobalAudit } from '../hooks/record-content-audit'
 
 export const SiteSettings: GlobalConfig = {
@@ -10,7 +10,7 @@ export const SiteSettings: GlobalConfig = {
     hidden: ({ user }) => user?.role !== 'admin',
   },
   access: {
-    read: () => true,
+    read: canReadAdmin,
     update: canManageUsers,
   },
   hooks: { afterChange: [recordGlobalAudit] },
