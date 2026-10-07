@@ -21,7 +21,7 @@
 
 ## 환경 설정 기준
 
-접속 주소, 버킷, 접근 키, 비밀 키, 공개 URL은 `MINIO_ENDPOINT`, `MINIO_PUBLIC_URL`, `MINIO_BUCKET`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` 환경 변수/비밀 저장소로 주입한다. 로컬 개발은 `docker compose up -d minio minio-setup`으로 MinIO와 공개 읽기 전용 버킷을 준비한다. production에서는 다섯 변수를 모두 지정하며 앱 전용 최소 권한 계정을 사용한다. 실제 값은 저장소에 커밋하지 않는다. 개발·스테이징·운영 환경은 별도 버킷 또는 별도 자격 증명을 사용한다.
+접속 주소, 버킷, 접근 키, 비밀 키, 공개 URL은 `MINIO_ENDPOINT`, `MINIO_PUBLIC_URL`, `MINIO_BUCKET`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` 환경 변수/비밀 저장소로 주입한다. 로컬 개발은 `docker compose -f compose.dev.yaml up -d minio minio-setup`으로 MinIO와 공개 읽기 전용 버킷을 준비한다. production에서는 다섯 변수를 모두 지정하며 앱 전용 최소 권한 계정을 사용한다. 실제 값은 저장소에 커밋하지 않는다. 개발·스테이징·운영 환경은 별도 버킷 또는 별도 자격 증명을 사용한다.
 
 ## 운영 및 보존
 
@@ -39,4 +39,4 @@ DB 백업과 MinIO 객체 백업을 함께 관리하고 복구 절차를 검증�
 - 컬렉션 권한, 형식 시그니처/확장자, 크기 제한, WebP 파생 크기와 URL 이스케이프를 단위 테스트로 확인한다.
 - 익명 미디어 생성과 관리자/편집자 권한 분리는 격리 PostgreSQL 통합 테스트로 확인한다.
 - 2026-10-06 공유 MinIO(dev.devfor.link, `classaction` 버킷)로 실업로드 검증 완료: Payload 업로드 → 원본+3개 파생 WebP 객체 PUT, 공개 URL GET 200, DB 재조회 후 URL 유지, 레코드 삭제 시 객체 정리까지 확인했다. 손상 파일·MIME 불일치·비허용 형식·10MB 초과 버퍼는 서버에서 거부된다.
-- 로컬 개발 MinIO는 `docker compose up -d minio minio-setup`으로 기동되며 버킷 생성과 익명 다운로드 정책이 자동 적용된다. 공유 버킷도 동일하게 익명 다운로드 전용으로 설정했다.
+- 로컬 개발 MinIO는 `docker compose -f compose.dev.yaml up -d minio minio-setup`으로 기동되며 버킷 생성과 익명 다운로드 정책이 자동 적용된다. 공유 버킷도 동일하게 익명 다운로드 전용으로 설정했다.

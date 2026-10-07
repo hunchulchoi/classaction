@@ -1,49 +1,77 @@
+# Portainer 배포용 스택 (devfor.link). 로컬 dev postgres/minio는 compose.dev.yaml 사용.
+# 스택 환경변수는 Portainer > Stacks > classaction > Environment variables 에서 관리.
 services:
-  minio:
-    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
-    command: server /data --console-address ":9001"
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
     environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-classaction-local}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-classaction-local-secret}
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    volumes:
-      - minio_data:/data
+      NODE_ENV: production
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?PAYLOAD_SECRET required}
+      NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL:-https://classaction.devfor.link}
+      # DB_PASSWORD는 URL-safe 문자만 사용 (postgres URL에 직접 삽입됨)
+      DATABASE_URL: postgresql://${DB_USER:-classaction}:${DB_PASSWORD:?DB_PASSWORD required}@postgres:5432/${DB_NAME:-classaction}
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER:-classaction}
+      DB_NAME: ${DB_NAME:-classaction}
+      DB_PASSWORD: ${DB_PASSWORD}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-${S3_PUBLIC_URL:-https://s3.devfor.link}}
+      MINIO_BUCKET: ${MINIO_BUCKET:-${S3_BUCKET:-classaction}}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID required}}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY required}}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-https://s3.devfor.link}
+      S3_BUCKET: ${S3_BUCKET:-classaction}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      OPENSEARCH_URL: ${OPENSEARCH_URL:-http://opensearch-nori:9200}
+      OPENSEARCH_INDEX: ${OPENSEARCH_INDEX:-classaction}
+    init: true
+    restart: "no"
+    stop_grace_period: 30s
+    networks:
+      - traefik
+      - postgres
+      - minio
+      - opensearch
+    labels:
+      sablier.enable: "true"
+      sablier.group: classaction
+      traefik.enable: "true"
+      traefik.docker.allownonrunning: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-traefik_default}
+      traefik.http.routers.classaction.rule: Host(`classaction.devfor.link`)
+      traefik.http.routers.classaction.entrypoints: web,websecure
+      traefik.http.routers.classaction.tls: "true"
+      traefik.http.routers.classaction.tls.certresolver: letsencrypt
+      traefik.http.routers.classaction.service: classaction
+      traefik.http.routers.classaction.middlewares: crowdsec-bouncer@file,global-ratelimit@file,sablier-classaction@file
+      traefik.http.services.classaction.loadbalancer.server.port: "3000"
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
-  minio-setup:
-    image: quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >-
-      /bin/sh -c 'mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}" &&
-      mc mb --ignore-existing local/$${MINIO_BUCKET} &&
-      mc anonymous set download local/$${MINIO_BUCKET}'
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-classaction-local}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-classaction-local-secret}
-      MINIO_BUCKET: ${MINIO_BUCKET:-classaction-media}
-  postgres:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-classaction}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-classaction_dev_password}
-      POSTGRES_DB: ${POSTGRES_DB:-classaction}
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-classaction} -d ${POSTGRES_DB:-classaction}"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
 
-volumes:
-  postgres_data:
-  minio_data:
+networks:
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-traefik_default}
+  postgres:
+    external: true
+    name: ${POSTGRES_NETWORK:-postgres_default}
+  minio:
+    external: true
+    name: ${MINIO_NETWORK:-minio_default}
+  opensearch:
+    external: true
+    name: ${OPENSEARCH_NETWORK:-opensearch_opensearch-net}
