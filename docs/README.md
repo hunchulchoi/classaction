@@ -24,3 +24,4 @@ Wishket #158838 법무법인 홈페이지 리뉴얼 및 집단소송 플랫폼 �
 
 - [참조 데모 디자인 복원 및 브랜드 자산](REFERENCE_DESIGN_RESTORE.md): 데모 기준 공개 화면, 생성 이미지, 공식 로고와 파비콘.
 - [헤더 너비 정렬 및 OpenSearch 검색창](HEADER_ALIGNMENT.md): 공통 너비·여백, OpenSearch 자동완성·하이라이트와 PC·모바일 검증 결과.
+- [참조 데모 팝업 내용 적용](POPUP_DEMO_CONTENT.md): 테스트 팝업 교체, 섹션 본문 렌더링 및 CTA 동작.

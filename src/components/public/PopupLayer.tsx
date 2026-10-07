@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { parsePopupContent } from '@/popups/content'
 
 export interface PopupDoc {
   id: number | string
@@ -76,6 +77,7 @@ export function PopupLayer({ popups }: { popups: PopupDoc[] }) {
   }, [current])
 
   if (!current) return null
+  const sections = parsePopupContent(current.body ?? '')
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') close(false)
@@ -108,7 +110,15 @@ export function PopupLayer({ popups }: { popups: PopupDoc[] }) {
         <h2 id="popup-title" className="popup-title">{current.title}</h2>
         {current.body ? (
           <div className="popup-body" ref={bodyRef}>
-            {current.body}
+            {sections.map((section, sectionIndex) => (
+              <section className="popup-section" key={`${sectionIndex}-${section.heading}`}>
+                {section.heading ? <h3 className="popup-section-head">
+                  <span className="popup-section-num">{String(sectionIndex + 1).padStart(2, '0')}</span>
+                  <span>{section.heading}</span>
+                </h3> : null}
+                <div className="popup-section-text">{section.text}</div>
+              </section>
+            ))}
           </div>
         ) : null}
         {needsScroll && !reachedEnd ? <p className="popup-scroll-hint" aria-hidden="true">아래로 스크롤하면 전체 내용을 볼 수 있습니다</p> : null}
@@ -117,6 +127,10 @@ export function PopupLayer({ popups }: { popups: PopupDoc[] }) {
             <a className="popup-cta" href={current.buttonUrl} target="_blank" rel="noopener noreferrer">
               {current.buttonLabel || '자세히 보기'}
             </a>
+          ) : current.buttonLabel ? (
+            <button type="button" className="popup-cta" onClick={() => close(false)}>
+              {current.buttonLabel}
+            </button>
           ) : null}
           <button type="button" className="popup-close" onClick={() => close(false)}>
             닫기
