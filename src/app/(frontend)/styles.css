@@ -22,6 +22,9 @@ a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 .menu-list { display: flex; gap: 2px; }
 .menu-link { display: inline-block; padding: 14px 16px; color: var(--muted); font-size: 14.5px; font-weight: 700; border-bottom: 2px solid transparent; white-space: nowrap; }
 .menu-link.active { color: var(--blue); border-bottom-color: var(--blue); }
+.admin-actions { display: flex; align-items: center; gap: 8px; }
+.menu-demo-login-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; background: #eef7ff; border: 1px solid #cce3fd; color: #0066cc; font-size: 12.5px; font-weight: 700; border-radius: 6px; white-space: nowrap; text-decoration: none; transition: all .15s ease; }
+.menu-demo-login-btn:hover { background: #0066cc; color: #fff; border-color: #0066cc; }
 .menu-admin-link { padding: 14px 16px; color: var(--faint); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .menu-link:hover, .menu-admin-link:hover { color: var(--blue); }
 .portal-content { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 40px 48px 80px; }
@@ -105,6 +108,7 @@ a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
   .menu-row { padding: 0 20px; overflow-x: auto; gap: 8px; }
   .menu-list { flex-shrink: 0; }
   .menu-link { padding: 12px 10px; font-size: 13px; }
+  .menu-demo-login-btn { padding: 4px 8px; font-size: 11.5px; }
   .menu-admin-link { padding: 12px 10px; }
   .portal-content { padding: 24px 18px 96px; }
   .page-title { font-size: 21px; }

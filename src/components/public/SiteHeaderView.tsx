@@ -22,7 +22,12 @@ export function SiteHeaderView({ active = 'lawsuits', address, contactPhone, leg
           <Link className={`menu-link${active === 'notices' ? ' active' : ''}`} href="/notices" aria-current={active === 'notices' ? 'page' : undefined}>공지사항</Link>
           <a className="menu-link" href="https://www.jihyanglaw.com/" target="_blank" rel="noopener noreferrer">법무법인 지향 ↗</a>
         </nav>
-        <Link className="menu-admin-link" href="/admin/login">관리자</Link>
+        <div className="admin-actions">
+          <a className="menu-demo-login-btn" href="/api/demo-login" title="원클릭 데모 관리자 로그인">
+            ⚡ 데모 관리자 로그인
+          </a>
+          <Link className="menu-admin-link" href="/admin/login">관리자</Link>
+        </div>
       </div>
     </header>
   )

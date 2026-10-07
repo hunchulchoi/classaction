@@ -25,6 +25,9 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
+    components: {
+      afterLogin: ['@/components/admin/DemoLoginButton#DemoLoginButton'],
+    },
   },
   collections: [Users, Lawsuits, Notices, FAQs, Popups, Banners, AuditLogs, Media],
   editor: lexicalEditor(),

@@ -379,6 +379,9 @@ export async function seedJihyangData(payload: Payload): Promise<{
     data: jihyangSiteSettingsData,
   })
 
+  // 1-1. 데모 관리자 계정 생성 / 보장
+  await (await import('../config/demo-admin')).ensureDemoAdmin(payload)
+
   // 2. Lawsuits 생성 / 업데이트
   const lawsuitMap = new Map<string, number>()
   let lawsuitsCreated = 0
