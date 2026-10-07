@@ -39,7 +39,7 @@ export function CaseView({
 
   return (
     <div className="case-detail">
-      {preview ? <p className="preview-banner">미리보기 — 저장되지 않은 변경이 반영되지 않았을 수 있습니다</p> : null}
+      {preview ? <p className="preview-banner">미리보기 — 저장된 내용을 표시합니다. 자동저장 후 새로고침하면 변경 내용을 확인할 수 있습니다.</p> : null}
       <section className="case-hero" aria-labelledby="case-title">
         <div className="case-hero-body">
           <div className="card-badges">

@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { loadCaseContext } from '@/lawsuits/detail'
 import { CaseView, type CaseViewDoc } from '@/components/public/CaseView'
+import { PreviewRefresh } from '@/components/public/PreviewRefresh'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,6 +31,7 @@ export default async function LawsuitPreviewPage({ params }: { params: Promise<{
 
   return (
     <main className="case-shell preview-shell" id="main-content">
+      <PreviewRefresh />
       <CaseView doc={doc as CaseViewDoc} faqItems={faqItems} noticeItems={noticeItems} now={new Date()} preview />
       <p className="case-back">
         <Link href={`/admin/collections/lawsuits/${id}`}>← 편집 화면으로 돌아가기</Link>

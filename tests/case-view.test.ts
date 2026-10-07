@@ -43,6 +43,19 @@ test('preview mode hides the apply button but keeps the template', () => {
   assert.match(html, /데모 사건/)
 })
 
+test('saved draft and published previews explain saved content without a permanent unsaved warning', () => {
+  for (const publicationStatus of ['draft', 'published']) {
+    const doc = { ...base, publicationStatus }
+    const html = renderToStaticMarkup(createElement(CaseView, {
+      doc, now, preview: true,
+    }))
+    assert.match(html, /미리보기 — 저장된 내용을 표시합니다/)
+    assert.match(html, /자동저장 후 새로고침하면 변경 내용을 확인할 수 있습니다/)
+    assert.doesNotMatch(html, /저장되지 않은 변경|저장 안 된 변경/)
+  }
+  assert.doesNotMatch(render(base), /preview-banner/)
+})
+
 test('detail follows the reference hero order and keeps the three hash sections in one panel', () => {
   const html = render({ ...base, featuredImage: { url: '/media/case.jpg', alt: '사건 이미지' } })
   const badge = html.indexOf('card-badges')
