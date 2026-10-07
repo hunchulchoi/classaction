@@ -10,40 +10,87 @@ export interface BannerDoc {
   destinationUrl?: string | null
 }
 
-/** 플로팅 배너 (UI-203): 순서·개수는 서버가 정하고, 접기/펼치기만 클라이언트가 담당. */
+function BannerThumb({ src, alt }: { src?: string | null; alt: string }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const isFailed = Boolean(src && failedSrc === src)
+
+  if (src && !isFailed) {
+    return (
+      <img
+        key={src}
+        ref={(el) => {
+          if (el && el.complete && el.naturalWidth === 0) {
+            setFailedSrc(src)
+          }
+        }}
+        className="floating-banner-item-img"
+        src={src}
+        alt={alt}
+        onError={() => setFailedSrc(src)}
+      />
+    )
+  }
+  return (
+    <div className="floating-banner-item-img-ph" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="8.5" cy="10" r="1.4" fill="currentColor" />
+        <path d="M21 15.5l-5-5-4 4-3-3-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
+  )
+}
+
+/** 플로팅 배너 (UI-203): 프로토타입 레퍼런스 규격 맞춤 — 접기/펼치기 및 이미지 지원 */
 export function FloatingBanners({ banners }: { banners: BannerDoc[] }) {
   const [collapsed, setCollapsed] = useState(false)
   if (!banners.length) return null
 
-  if (collapsed) {
-    return (
-      <button type="button" className="banner-collapsed" aria-expanded="false" onClick={() => setCollapsed(false)}>
-        배너 {banners.length}개 펼치기
-      </button>
-    )
-  }
-
   return (
-    <aside className="banner-stack" aria-label="안내 배너">
-      <button type="button" className="banner-collapse" aria-expanded="true" onClick={() => setCollapsed(true)}>
-        접기
+    <div className="floating-banner" aria-label="안내 배너">
+      <button
+        type="button"
+        className="floating-banner-toggle"
+        onClick={() => setCollapsed((prev) => !prev)}
+        title={collapsed ? '열기' : '접기'}
+        aria-label={collapsed ? '배너 열기' : '배너 접기'}
+        aria-expanded={!collapsed}
+      >
+        {collapsed ? '‹' : '›'}
       </button>
-      <ul className="banner-list">
-        {banners.map((banner) => (
-          <li key={banner.id} className="banner-item">
-            {banner.imageUrl ? <img src={banner.imageUrl} alt="" className="banner-image" /> : null}
-            <div className="banner-text">
-              <p className="banner-title">{banner.title}</p>
-              {banner.body ? <p className="banner-body">{banner.body}</p> : null}
-            </div>
-            {banner.destinationUrl ? (
-              <a className="banner-link" href={banner.destinationUrl} target="_blank" rel="noopener noreferrer">
-                이동
-              </a>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </aside>
+      {!collapsed && (
+        <div className="floating-banner-panel">
+          {banners.map((banner) => {
+            const inner = (
+              <>
+                <BannerThumb src={banner.imageUrl} alt={banner.title} />
+                <div className="floating-banner-item-text">{banner.title}</div>
+              </>
+            )
+
+            if (banner.destinationUrl) {
+              return (
+                <a
+                  key={banner.id}
+                  className="floating-banner-item"
+                  href={banner.destinationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {inner}
+                </a>
+              )
+            }
+
+            return (
+              <div key={banner.id} className="floating-banner-item">
+                {inner}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
   )
 }
+

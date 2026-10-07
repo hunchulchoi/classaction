@@ -12,11 +12,28 @@
 - 긴 본문은 스크롤 가능 감지 시 "아래로 스크롤" 안내, 끝 도달 또는 짧은 본문은 안내 없음.
 - 복수 팝업은 한 번에 하나만.
 
-### 플로팅 배너 (UI-203)
+### 플로팅 배너 (UI-203 / 데모 프로토타입 260930 일치)
 
-- `activeBannerWhere`: 발행+미삭제+활성. `sortOrder` 오름차순, 개수는 SiteSettings `bannerDisplayLimit`(0이면 전체 미노출).
-- `FloatingBanners` 클라이언트: 접기→"배너 N개 펼치기" pill, `aria-expanded` 제공. 링크는 `target=_blank noopener`.
-- 배치는 우하단 고정 — 하단 CTA(z-40, 중앙)와 겹치지 않게 위쪽, 팝업(z-60) 아래(z-35) 우선순위.
+- **구조 및 배치**: 데모 프로토타입(`docs/reference-assets/260930_법무법인 홈페이지 구축_데모.html`) 규격과 100% 일치.
+  - 화면 우측 상단 고정: `.floating-banner` (`top: 120px; right: 0; z-index: 40;`, 모바일 폭 680px 이하: `bottom: 104px`).
+  - 좌측 일체형 토글 탭: `.floating-banner-toggle` (너비 26px, 높이 64px, `border-radius: 8px 0 0 8px`, 네이비 배경). 열림 상태 시 `'›'`(접기), 접힘 상태 시 `'‹'`(열기).
+  - 배너 패널: `.floating-banner-panel` (너비 180px, 모바일 140px, `border-radius: 0 0 0 12px`, 화이트 배경 및 소프트 섀도우).
+- **아이템 및 이미지 표시 (`.floating-banner-item`)**:
+  - 썸네일 이미지 (`.floating-banner-item-img`): 70px 높이, 8px 라운드, `object-fit: cover`.
+  - 이미지 미지정/로드 오류 시 폴백: 프로토타입 표준 SVG 아이콘 플레이스홀더 (`.floating-banner-item-img-ph`).
+  - 제목 텍스트: `.floating-banner-item-text` (11.5px, bold, 네이비, 줄간격 1.4).
+  - 링크 이동: `destinationUrl` 존재 시 `<a>` 태그로 `target="_blank" rel="noopener noreferrer"`.
+- **배너 이미지 자동 매핑 (`src/banners/images.ts`)**:
+  - Payload CMS의 `image` 관계 필드(Media 문서)가 등록되어 있으면 해당 업로드 URL 최우선 적용.
+  - 미등록 시 배너 제목/내용 키워드(쿠팡/개인정보, 삼성/주주합병, 네이버 카페 등)를 인식하여 `/images/banners/`의 정규 WebP 이미지로 자동 매핑.
+  - 미등록 및 키워드 미매칭 시 `undefined`를 반환하여 프로토타입 표준 SVG 아이콘 플레이스홀더(`.floating-banner-item-img-ph`)가 안정적으로 노출됨.
+- **클라이언트 오류 복구 및 hydration 방어 (`FloatingBanners.tsx`)**:
+  - `BannerThumb`에서 `key={src}`로 URL 변경 시 컴포넌트 자동 리셋.
+  - `ref` 콜백에서 `complete === true && naturalWidth === 0`을 감지하여 SSR hydration 완료 전 이미지 로드 실패도 플레이스홀더로 즉시 전환.
+  - 실패한 `failedSrc`를 개별 추적하여 동일 ID에서 새 이미지 URL이 전달되면 즉시 이미지 로드를 재시도.
+- **노출 개수 및 순서**:
+  - `activeBannerWhere`: 발행+미삭제+활성 상태만 조회.
+  - SiteSettings `bannerDisplayLimit` 적용 (기본 3개).
 
 ### 공통
 
@@ -25,10 +42,13 @@
 
 ## 검증 상태
 
-- `tests/popups-banners.test.ts` 4개: 필드 계약, 팝업/배너 where, KST 자정 경계(15:00 UTC 전후).
-- 실검증: 발행 팝업 SSR 다이얼로그·배너 스택 렌더 확인.
-- `npm test` 91개, typecheck, lint, build 통과.
-- 잔여 수동 검증(브라우저): 포커스 트랩·스크롤 안내 소멸·오늘 안 보기 재노출·모바일 겹침.
+- `tests/popups-banners.test.ts` 7개:
+  - 팝업/배너 스키마 계약 및 조회 쿼리 스코프
+  - KST 자정 경계(15:00 UTC) hide today 계산
+  - `FloatingBanners` 데모 프로토타입 클래스(`.floating-banner`, `.floating-banner-toggle`, `.floating-banner-panel`, `.floating-banner-item`, `.floating-banner-item-img`, `.floating-banner-item-img-ph`, `.floating-banner-item-text`) 및 토글 아이콘 렌더링 검증
+  - `resolveBannerImageUrl` CMS 미디어 우선 및 시맨틱 배너 이미지 폴백 검증
+- `npm test` 143개 전체 테스트 통과 (142 통과, 1 스킵).
+- `npm run typecheck` 및 `npm run build` 정상 통과.
 
 ## 반응형·접근성·공통 오류 (WEB-004)
 

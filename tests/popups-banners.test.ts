@@ -37,3 +37,76 @@ test('activeBannerWhere scopes to active, published, undeleted', () => {
   assert.match(json, /publicationStatus/)
   assert.match(json, /deletedAt/)
 })
+
+test('FloatingBanners renders reference layout matching demo prototype', async () => {
+  const React = (await import('react')).default
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { FloatingBanners } = await import('../src/components/public/FloatingBanners')
+
+  const sampleBanners = [
+    {
+      id: 1,
+      title: '쿠팡 개인정보 유출 피해 집단소송 참여자 모집',
+      imageUrl: '/images/cases/privacy.webp',
+      destinationUrl: 'https://example.com/coupang',
+    },
+    {
+      id: 2,
+      title: '삼성물산-제일모직 부당합병 주주 손해배상 청구소송',
+      imageUrl: null,
+      destinationUrl: null,
+    },
+  ]
+  const html = renderToStaticMarkup(React.createElement(FloatingBanners, { banners: sampleBanners }))
+
+  // Must match reference demo classes & elements
+  assert.match(html, /class="[^"]*floating-banner[^"]*"/)
+  assert.match(html, /class="[^"]*floating-banner-toggle[^"]*"/)
+  assert.match(html, /class="[^"]*floating-banner-panel[^"]*"/)
+  assert.match(html, /class="[^"]*floating-banner-item[^"]*"/)
+  assert.match(html, /class="[^"]*floating-banner-item-img[^"]*"/)
+  assert.match(html, /src="\/images\/cases\/privacy\.webp"/)
+  assert.match(html, /class="[^"]*floating-banner-item-img-ph[^"]*"/)
+  assert.match(html, /class="[^"]*floating-banner-item-text[^"]*"/)
+  assert.match(html, /쿠팡 개인정보 유출 피해 집단소송 참여자 모집/)
+  assert.match(html, /삼성물산-제일모직 부당합병 주주 손해배상 청구소송/)
+  assert.match(html, /href="https:\/\/example\.com\/coupang"/)
+  assert.match(html, /target="_blank"/)
+  assert.match(html, /rel="noopener noreferrer"/)
+  assert.match(html, />›</) // Default uncollapsed shows '›'
+})
+
+test('FloatingBanners returns null when banners array is empty', async () => {
+  const React = (await import('react')).default
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { FloatingBanners } = await import('../src/components/public/FloatingBanners')
+
+  const html = renderToStaticMarkup(React.createElement(FloatingBanners, { banners: [] }))
+  assert.equal(html, '')
+})
+
+test('resolveBannerImageUrl falls back to matched banner images if no uploaded media', async () => {
+  const { resolveBannerImageUrl } = await import('../src/banners/images')
+  assert.equal(
+    resolveBannerImageUrl({ title: '쿠팡 개인정보 유출 피해' }),
+    '/images/banners/banner-coupang.webp'
+  )
+  assert.equal(
+    resolveBannerImageUrl({ title: '삼성물산 주주 소송' }),
+    '/images/banners/banner-samsung.webp'
+  )
+  assert.equal(
+    resolveBannerImageUrl({ title: '공식 네이버 카페' }),
+    '/images/banners/banner-cafe.webp'
+  )
+  assert.equal(
+    resolveBannerImageUrl({ image: { url: '/custom-media.webp' }, title: '쿠팡' }),
+    '/custom-media.webp'
+  )
+  assert.equal(
+    resolveBannerImageUrl({ title: '기타 미등록 배너' }),
+    undefined
+  )
+})
+
+

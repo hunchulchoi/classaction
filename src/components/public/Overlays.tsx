@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { activePopupWhere } from '@/popups/queries'
 import { activeBannerWhere } from '@/banners/queries'
+import { resolveBannerImageUrl } from '@/banners/images'
 import { PopupLayer, type PopupDoc } from './PopupLayer'
 import { FloatingBanners, type BannerDoc } from './FloatingBanners'
 
@@ -50,11 +51,11 @@ export async function Overlays() {
     buttonLabel: (p as { buttonLabel?: string }).buttonLabel,
     buttonUrl: (p as { buttonUrl?: string }).buttonUrl,
   }))
-  const banners: BannerDoc[] = bannerDocs.docs.map((b) => ({
+  const banners: BannerDoc[] = bannerDocs.docs.map((b, idx) => ({
     id: b.id,
     title: b.title as string,
     body: (b as { body?: string }).body,
-    imageUrl: mediaUrl((b as { image?: unknown }).image),
+    imageUrl: resolveBannerImageUrl(b, idx),
     destinationUrl: (b as { destinationUrl?: string }).destinationUrl,
   }))
 
