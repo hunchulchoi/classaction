@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { lawsuitAdminBaseFilter } from '../admin/lawsuit-list-base-filter'
 import { canReadPublicOrAuthenticated, canWriteAuthenticated, denyAccess, isAllowedStage, isAllowedWebURL, canManageSensitiveContent, canUpdateContent } from '../policies/content-policies.mjs'
 import { recordContentAudit } from '../hooks/record-content-audit'
 import { applyEffectiveRecruitmentStatus } from '../hooks/apply-effective-recruitment'
@@ -15,6 +16,7 @@ export const Lawsuits: CollectionConfig = {
   labels: { singular: '사건', plural: '사건' },
   admin: {
     useAsTitle: 'title',
+    baseFilter: lawsuitAdminBaseFilter,
     group: '콘텐츠',
     defaultColumns: ['title', 'category', 'recruitmentStatus', 'publicationStatus', 'deletedAt', 'updatedAt'],
     listSearchableFields: ['title', 'slug', 'summary'],
