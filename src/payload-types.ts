@@ -391,8 +391,14 @@ export interface Popup {
   title: string;
   body?: string | null;
   image?: (number | null) | Media;
-  buttonLabel?: string | null;
+  /**
+   * 비워두면 안내 팝업으로 표시하며 닫기 버튼만 제공합니다. 링크를 입력하면 이동 버튼이 추가됩니다.
+   */
   buttonUrl?: string | null;
+  /**
+   * 비워두면 자세히 보기를 사용합니다. 링크가 있는 경우에만 표시됩니다.
+   */
+  buttonLabel?: string | null;
   isActive?: boolean | null;
   /**
    * 작을수록 먼저 표시됩니다.
@@ -784,8 +790,8 @@ export interface PopupsSelect<T extends boolean = true> {
   title?: T;
   body?: T;
   image?: T;
-  buttonLabel?: T;
   buttonUrl?: T;
+  buttonLabel?: T;
   isActive?: T;
   sortOrder?: T;
   startAt?: T;

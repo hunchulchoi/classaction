@@ -15,7 +15,7 @@ export const Lawsuits: CollectionConfig = {
   labels: { singular: '사건', plural: '사건' },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'category', 'recruitmentStatus', 'publicationStatus', 'updatedAt'],
+    defaultColumns: ['title', 'category', 'recruitmentStatus', 'publicationStatus', 'deletedAt', 'updatedAt'],
     listSearchableFields: ['title', 'slug', 'summary'],
     livePreview: {
       url: ({ data }) => (data?.id ? `/preview/lawsuit/${data.id}` : ''),

@@ -64,3 +64,5 @@
 - URL이 비어 있으면 `buttonLabel`을 CTA로 노출하지 않고 일반 닫기 버튼만 표시한다.
 - 세부 내용과 Payload 변경 검증은 [POPUP_DEMO_CONTENT.md](./POPUP_DEMO_CONTENT.md)를 참조한다.
 - 프로토타입의 OO기업은 데모 예시 문구다.
+
+2026-10-07 후속: 닫기 전용 팝업 설정 및 hydration 회귀 검증 — [Plane QA 후속 수정](PLANE_QA_FOLLOWUP_2026-10-07.md).

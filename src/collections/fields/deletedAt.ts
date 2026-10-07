@@ -9,11 +9,12 @@ export function deletedAtFields(): Field[] {
   return [
     {
       name: 'deletedAt',
+      label: '삭제 상태',
       type: 'date',
       index: true,
       access: { create: canManageSensitiveContent, update: canManageSensitiveContent },
       admin: {
-        components: { Field: '@/components/fields/DeletedAtField#DeletedAtField' },
+        components: { Field: '@/components/fields/DeletedAtField#DeletedAtField', Cell: '@/components/admin/DeletedStatusCell#DeletedStatusCell' },
         description: '삭제 즉시 공개 대상에서 제외되고, 비우면 복원됩니다.',
       },
     },

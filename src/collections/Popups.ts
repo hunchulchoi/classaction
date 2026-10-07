@@ -3,6 +3,7 @@ import { canReadPublicPopupsOrAuthenticated, canWriteAuthenticated, denyAccess, 
 import { recordContentAudit } from '../hooks/record-content-audit'
 import { deletedAtFields } from './fields/deletedAt'
 import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
+import { normalizePopupButtonAfterRead, normalizePopupButtonBeforeSave } from '../hooks/popup-button-settings'
 
 export const Popups: CollectionConfig = {
   slug: 'popups',
@@ -18,13 +19,13 @@ export const Popups: CollectionConfig = {
     update: canUpdateContent,
     delete: denyAccess,
   },
-  hooks: { beforeChange: [syncDeletedBy, validateRestore], afterChange: [recordContentAudit] },
+  hooks: { beforeValidate: [normalizePopupButtonBeforeSave], beforeChange: [syncDeletedBy, validateRestore], afterRead: [normalizePopupButtonAfterRead], afterChange: [recordContentAudit] },
   fields: [
     { name: 'title', type: 'text', required: true },
     { name: 'body', type: 'textarea' },
     { name: 'image', type: 'relationship', relationTo: 'media' },
-    { name: 'buttonLabel', type: 'text', label: '버튼 문구', defaultValue: '자세히 보기' },
-    { name: 'buttonUrl', type: 'text', label: '버튼 링크', validate: (value: unknown) => isAllowedWebURL(value) || '링크는 http 또는 https 주소여야 합니다.' },
+    { name: 'buttonUrl', type: 'text', label: '버튼 링크 (선택)', admin: { description: '비워두면 안내 팝업으로 표시하며 닫기 버튼만 제공합니다. 링크를 입력하면 이동 버튼이 추가됩니다.' }, validate: (value: unknown) => isAllowedWebURL(value) || '링크는 http 또는 https 주소여야 합니다.' },
+    { name: 'buttonLabel', type: 'text', label: '버튼 문구 (선택)', admin: { condition: (_data, siblingData) => Boolean(typeof siblingData?.buttonUrl === 'string' && siblingData.buttonUrl.trim()), description: '비워두면 자세히 보기를 사용합니다. 링크가 있는 경우에만 표시됩니다.' } },
     { name: 'isActive', type: 'checkbox', label: '노출 활성', defaultValue: true, index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
     { name: 'sortOrder', type: 'number', label: '우선순위', defaultValue: 0, index: true, admin: { description: '작을수록 먼저 표시됩니다.' } },
     {
