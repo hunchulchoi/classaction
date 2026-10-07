@@ -1,0 +1,29 @@
+import Link from 'next/link'
+
+export interface SiteHeaderProps {
+  active?: 'lawsuits' | 'notices' | 'search'
+  address?: string | null
+  contactPhone?: string | null
+  legalName?: string | null
+}
+
+export function SiteHeaderView({ active = 'lawsuits', address, contactPhone, legalName }: SiteHeaderProps) {
+  const contact = [address, contactPhone ? `T. ${contactPhone}` : undefined].filter(Boolean).join(' · ')
+  return (
+    <header className="site-header">
+      <div className="top-bar">{contact || `${legalName || '법무법인 지향'} · 집단소송포털`}</div>
+      <Link className="brand-row" href="/" aria-label="집단소송포털 홈">
+        <img className="brand-logo" src="/images/brand/jihyanglaw-logo.png" alt="법무법인 지향" width={200} height={51} />
+        <span className="brand-text">집단소송포털</span>
+      </Link>
+      <div className="menu-row">
+        <nav className="menu-list" aria-label="주 메뉴">
+          <Link className={`menu-link${active === 'lawsuits' ? ' active' : ''}`} href="/" aria-current={active === 'lawsuits' ? 'page' : undefined}>집단소송</Link>
+          <Link className={`menu-link${active === 'notices' ? ' active' : ''}`} href="/notices" aria-current={active === 'notices' ? 'page' : undefined}>공지사항</Link>
+          <a className="menu-link" href="https://www.jihyanglaw.com/" target="_blank" rel="noopener noreferrer">법무법인 지향 ↗</a>
+        </nav>
+        <Link className="menu-admin-link" href="/admin/login">관리자</Link>
+      </div>
+    </header>
+  )
+}

@@ -1,6 +1,7 @@
 import { isCtaCandidate } from '../../recruitment/status'
 import { CATEGORY_LABELS, STATUS_LABELS, formatPeriod, type PublicLawsuitDoc } from '../../lawsuits/public'
 import type { PresetBlockContext } from '../blocks/PresetBlockRenderer'
+import { lawsuitImage } from '../../lawsuits/images'
 import { CardImage } from './CardImage'
 import { Stepper } from './Stepper'
 import { RichContent } from '../RichContent'
@@ -31,24 +32,23 @@ export function CaseView({
 }) {
   const period = formatPeriod(doc)
   const status = doc.recruitmentStatus ?? 'recruiting'
-  const image = typeof doc.featuredImage === 'object' && doc.featuredImage !== null ? doc.featuredImage : undefined
+  const image = lawsuitImage(doc)
   const showApply = !preview && isCtaCandidate(doc, now) && doc.showCTA !== false && typeof doc.applicationUrl === 'string' && doc.applicationUrl !== ''
   const context: PresetBlockContext = { faqItems, noticeItems }
   const statusClass = status === 'inProgress' ? 'progress' : status === 'recruitmentClosed' ? 'closed' : status
 
   return (
-    <>
+    <div className="case-detail">
       {preview ? <p className="preview-banner">미리보기 — 저장되지 않은 변경이 반영되지 않았을 수 있습니다</p> : null}
       <section className="case-hero" aria-labelledby="case-title">
-        <CardImage url={image?.url} alt={image?.alt} />
         <div className="case-hero-body">
           <div className="card-badges">
             <span className="category-badge">{CATEGORY_LABELS[doc.category ?? ''] ?? '기타'}</span>
             <span className={`status-badge status-badge--${statusClass}`}>{STATUS_LABELS[status] ?? status}</span>
           </div>
+          <CardImage url={image?.url} alt={image?.alt} />
           <h1 id="case-title">{doc.title}</h1>
-          {doc.summary ? <p className="case-summary">{doc.summary}</p> : null}
-          {period ? <p className="card-period">모집 기간 {period}</p> : null}
+          {period ? <p className="card-period">접수기간 {period}</p> : null}
           <Stepper stage={doc.stage} />
           {showApply ? (
             <div className="cta-block">
@@ -65,48 +65,51 @@ export function CaseView({
       </section>
 
       <nav className="case-tabs" aria-label="사건 정보 섹션">
-        <a href="#info">안내</a>
-        <a href="#notices">공지</a>
-        <a href="#faq">FAQ</a>
+        <a href="#info">소송 안내</a>
+        <a href="#notices">공지사항</a>
+        <a href="#faq">자주하는 질문</a>
       </nav>
 
-      <section id="info" className="case-section">
-        <RichContent doc={doc.contentBlocks} context={context} />
-      </section>
+      <div className="case-panel">
+        <section id="info" className="case-section">
+          {doc.summary ? <p className="case-summary">{doc.summary}</p> : null}
+          <RichContent doc={doc.contentBlocks} context={context} />
+        </section>
 
-      <section id="notices" className="case-section" aria-labelledby="notices-title">
-        <h2 id="notices-title">사건 공지</h2>
-        {noticeItems && noticeItems.length > 0 ? (
-          <ul className="pb-notice-list">
-            {noticeItems.map((item) => (
-              <li key={item.slug}>
-                <a href={preview ? '#' : `/notices/${item.slug}`}>
-                  {item.isNew ? <span className="pb-badge pb-badge--new">N</span> : null}
-                  {item.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="pb-empty">등록된 공지가 없습니다.</p>
-        )}
-      </section>
+        <section id="notices" className="case-section" aria-labelledby="notices-title">
+          <h2 id="notices-title" className="sr-only">사건 공지</h2>
+          {noticeItems && noticeItems.length > 0 ? (
+            <ul className="pb-notice-list">
+              {noticeItems.map((item) => (
+                <li key={item.slug}>
+                  <a href={preview ? '#' : `/notices/${item.slug}`}>
+                    {item.isNew ? <span className="pb-badge pb-badge--new">N</span> : null}
+                    {item.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="pb-empty">등록된 공지가 없습니다.</p>
+          )}
+        </section>
 
-      <section id="faq" className="case-section" aria-labelledby="faq-title">
-        <h2 id="faq-title">자주 묻는 질문</h2>
-        {faqItems && faqItems.length > 0 ? (
-          faqItems.map((item, i) => (
-            <details key={i} className="pb-faq-item">
-              <summary>{item.question}</summary>
-              <div className="pb-faq-answer">
-                <RichContent doc={item.answer} />
-              </div>
-            </details>
-          ))
-        ) : (
-          <p className="pb-empty">등록된 질문이 없습니다.</p>
-        )}
-      </section>
-    </>
+        <section id="faq" className="case-section" aria-labelledby="faq-title">
+          <h2 id="faq-title" className="sr-only">자주 묻는 질문</h2>
+          {faqItems && faqItems.length > 0 ? (
+            faqItems.map((item, i) => (
+              <details key={i} className="pb-faq-item">
+                <summary>{item.question}</summary>
+                <div className="pb-faq-answer">
+                  <RichContent doc={item.answer} />
+                </div>
+              </details>
+            ))
+          ) : (
+            <p className="pb-empty">등록된 질문이 없습니다.</p>
+          )}
+        </section>
+      </div>
+    </div>
   )
 }

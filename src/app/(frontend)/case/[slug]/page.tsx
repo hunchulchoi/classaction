@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
+import { SiteHeader } from '@/components/public/SiteHeader'
 import { SiteFooter } from '@/components/public/SiteFooter'
 import { CtaBar } from '@/components/public/CtaBar'
 import config from '@/payload.config'
@@ -54,17 +55,13 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
 
   return (
     <main className="case-shell" id="main-content">
-      <header className="site-header">
-        <Link className="wordmark" href="/" aria-label="집단소송센터 홈">
-          법무법인 지향 <span>집단소송센터</span>
-        </Link>
-        <Link className="admin-link" href="/admin/login">관리자</Link>
-      </header>
+      <SiteHeader active="lawsuits" />
+      <p className="case-back">
+        <Link href="/">← 목록으로</Link>
+      </p>
       <CaseView doc={doc} faqItems={faqItems} noticeItems={noticeItems} now={new Date()} />
       <CtaBar current={doc} />
-      <p className="case-back">
-        <Link href="/">← 사건 목록으로 돌아가기</Link>
-      </p>
+
       <SiteFooter />
     </main>
   )

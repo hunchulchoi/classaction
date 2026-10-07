@@ -1,36 +1,33 @@
-import { CATEGORY_LABELS, CATEGORY_VALUES, STATUS_LABELS, STATUS_VALUES } from '../../lawsuits/public'
+import Link from 'next/link'
+import { CATEGORY_LABELS, CATEGORY_VALUES, STATUS_LABELS } from '../../lawsuits/public'
 
 export function LawsuitFilterBar({ category, status }: { category?: string; status?: string }) {
+  const href = (nextStatus?: string) => {
+    const params = new URLSearchParams()
+    if (category) params.set('category', category)
+    if (nextStatus) params.set('status', nextStatus)
+    return params.size ? `/?${params}` : '/'
+  }
   return (
-    <form className="case-filters" method="get" role="search" aria-label="사건 필터">
-      <label>
-        <span className="filter-label">사건 유형</span>
-        <select name="category" defaultValue={category ?? ''}>
-          <option value="">전체</option>
-          {CATEGORY_VALUES.map((value) => (
-            <option key={value} value={value}>
-              {CATEGORY_LABELS[value]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        <span className="filter-label">모집 상태</span>
-        <select name="status" defaultValue={status ?? ''}>
-          <option value="">전체</option>
-          {STATUS_VALUES.map((value) => (
-            <option key={value} value={value}>
-              {STATUS_LABELS[value]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button type="submit">적용</button>
-      {(category || status) && (
-        <a className="filter-reset" href="/">
-          초기화
-        </a>
-      )}
-    </form>
+    <div className="case-filters">
+      <nav className="filter-row" aria-label="모집 상태 필터">
+        {[undefined, 'recruiting', 'inProgress', 'recruitmentClosed', 'concluded'].map((value) => (
+          <Link key={value ?? 'all'} className={`pill-btn${status === value ? ' active' : ''}`} href={href(value)} aria-current={status === value ? 'page' : undefined}>
+            {value ? STATUS_LABELS[value] : '전체'}
+          </Link>
+        ))}
+      </nav>
+      <details className="category-filter">
+        <summary>{category ? CATEGORY_LABELS[category] : '사건 유형'} <span aria-hidden="true">▾</span></summary>
+        <nav className="category-filter-panel" aria-label="사건 유형 필터">
+          {[undefined, ...CATEGORY_VALUES].map((value) => {
+            const params = new URLSearchParams()
+            if (value) params.set('category', value)
+            if (status) params.set('status', status)
+            return <Link key={value ?? 'all'} href={params.size ? `/?${params}` : '/'} aria-current={category === value ? 'page' : undefined}>{value ? CATEGORY_LABELS[value] : '전체 유형'}</Link>
+          })}
+        </nav>
+      </details>
+    </div>
   )
 }

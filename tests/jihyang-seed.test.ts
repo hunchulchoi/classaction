@@ -7,7 +7,6 @@ import {
   jihyangFaqsData,
   jihyangBannersData,
   jihyangPopupsData,
-  seedJihyangData,
 } from '../src/seed/jihyang-data'
 import { sanitizeContentDoc } from '../src/editor/content-schema'
 

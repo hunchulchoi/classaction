@@ -42,3 +42,31 @@ test('preview mode hides the apply button but keeps the template', () => {
   assert.match(html, /미리보기/)
   assert.match(html, /데모 사건/)
 })
+
+test('detail follows the reference hero order and keeps the three hash sections in one panel', () => {
+  const html = render({ ...base, featuredImage: { url: '/media/case.jpg', alt: '사건 이미지' } })
+  const badge = html.indexOf('card-badges')
+  const image = html.indexOf('class="card-image"')
+  const title = html.indexOf('id="case-title"')
+  const period = html.indexOf('접수기간')
+  const stepper = html.indexOf('card-stepper')
+  assert.ok(badge >= 0 && badge < image && image < title && title < period && period < stepper,
+    '참조처럼 배지, 이미지, 제목, 접수기간, 진행단계 순서로 표시해야 함')
+  assert.match(html, /class="case-detail"/)
+  assert.match(html, /href="#info">소송 안내<\/a>/)
+  assert.match(html, /href="#notices">공지사항<\/a>/)
+  assert.match(html, /href="#faq">자주하는 질문<\/a>/)
+  assert.match(html, /class="case-panel">\s*<section id="info"/)
+  assert.match(html, /id="info"[\s\S]*id="notices"[\s\S]*id="faq"[\s\S]*<\/section><\/div><\/div>$/)
+})
+
+test('preview notice links stay disabled inside the shared detail panel', () => {
+  const html = renderToStaticMarkup(createElement(CaseView, {
+    doc: base,
+    now,
+    preview: true,
+    noticeItems: [{ slug: 'notice-demo', title: '공지 예시', isNew: true, publishedAt: '2026-10-06T00:00:00Z' }],
+  }))
+  assert.match(html, /href="#"><span class="pb-badge pb-badge--new">N<\/span>공지 예시<\/a>/)
+  assert.doesNotMatch(html, /href="\/notices\/notice-demo"/)
+})

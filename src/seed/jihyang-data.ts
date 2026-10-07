@@ -1,10 +1,13 @@
 import type { Payload } from 'payload'
 import type { ContentDoc } from '../editor/content-schema'
 
+/** Payload JSON fields require a string index signature at the document boundary. */
+type SeedContentDoc = ContentDoc & Record<string, unknown>
+
 /**
  * 텍스트 배열을 안전한 TipTap JSON Document 형식으로 변환합니다.
  */
-export function docFromParagraphs(paragraphs: string[]): ContentDoc {
+export function docFromParagraphs(paragraphs: string[]): SeedContentDoc {
   return {
     type: 'doc',
     content: paragraphs.map((text) => ({
@@ -41,7 +44,7 @@ export interface LawsuitSeedItem {
   showCTA: boolean
   ctaPriority?: number
   publicationStatus: 'published' | 'draft' | 'private'
-  contentBlocks: ContentDoc
+  contentBlocks: SeedContentDoc
 }
 
 export const jihyangLawsuitsData: LawsuitSeedItem[] = [
@@ -182,7 +185,7 @@ export interface NoticeSeedItem {
   caseNumber?: string
   lawsuitSlug: string
   publicationStatus: 'published' | 'draft' | 'private'
-  contentBlocks: ContentDoc
+  contentBlocks: SeedContentDoc
 }
 
 export const jihyangNoticesData: NoticeSeedItem[] = [
@@ -257,7 +260,7 @@ export interface FaqSeedItem {
   lawsuitSlug: string
   sortOrder: number
   publicationStatus: 'published' | 'draft' | 'private'
-  answer: ContentDoc
+  answer: SeedContentDoc
 }
 
 export const jihyangFaqsData: FaqSeedItem[] = [

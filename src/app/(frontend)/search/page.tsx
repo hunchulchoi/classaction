@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { parseSearchParams, SEARCH_TYPES } from '@/search/query'
 import { runSearch } from '@/search/run'
+import { SiteHeader } from '@/components/public/SiteHeader'
 import { SiteFooter } from '@/components/public/SiteFooter'
 
 export const dynamic = 'force-dynamic'
@@ -27,12 +28,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <main className="home-shell" id="main-content">
-      <header className="site-header">
-        <Link className="wordmark" href="/" aria-label="집단소송센터 홈">
-          법무법인 지향 <span>집단소송센터</span>
-        </Link>
-        <Link className="admin-link" href="/admin/login">관리자</Link>
-      </header>
+      <SiteHeader active="search" />
       <section className="intro search-intro" aria-labelledby="page-title">
         <h1 id="page-title">사건·공지·FAQ 검색</h1>
         <form className="search-form" method="get" role="search">

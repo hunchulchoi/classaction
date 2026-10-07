@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
+import { SiteHeader } from '@/components/public/SiteHeader'
 import { SiteFooter } from '@/components/public/SiteFooter'
 import config from '@/payload.config'
 import { RichContent } from '@/components/RichContent'
@@ -59,12 +60,7 @@ export default async function NoticePage({ params }: { params: Promise<{ slug: s
 
   return (
     <main className="case-shell" id="main-content">
-      <header className="site-header">
-        <Link className="wordmark" href="/" aria-label="집단소송센터 홈">
-          법무법인 지향 <span>집단소송센터</span>
-        </Link>
-        <Link className="admin-link" href="/admin/login">관리자</Link>
-      </header>
+      <SiteHeader active="notices" />
       <article className="case-section notice-article" aria-labelledby="notice-title">
         {doc.caseNumber ? <p className="notice-case-number">{doc.caseNumber}</p> : null}
         <h1 id="notice-title">{doc.title}</h1>

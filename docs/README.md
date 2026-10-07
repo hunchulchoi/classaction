@@ -21,3 +21,5 @@ Wishket #158838 법무법인 홈페이지 리뉴얼 및 집단소송 플랫폼 �
 ## Plane
 
 관련 이슈와 모듈은 [WK158838 Plane 프로젝트](https://plane.devfor.link/zodiac/projects/1aff0317-47b7-417b-b1c0-28aca5566975)에서 관리합니다. PRD와 디자인 시스템의 Plane 문서도 프로젝트 Pages에 등록되어 있습니다.
+
+- [참조 데모 디자인 복원 및 브랜드 자산](REFERENCE_DESIGN_RESTORE.md): 데모 기준 공개 화면, 생성 이미지, 공식 로고와 파비콘.
