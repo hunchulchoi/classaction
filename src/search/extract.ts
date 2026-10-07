@@ -43,14 +43,14 @@ const textByFields = (fields: FieldLike[], data: unknown): string[] => {
   return out.filter((s) => s.trim().length > 0)
 }
 
-/** 요약 + TipTap 본문 + 프리셋 블록 공개 데이터를 합친 색인 본문. */
+/** 요약 + TipTap 본문(사건·공지 contentBlocks / FAQ answer) + 공개 프리셋 데이터. */
 export function extractSearchBody(
   doc: Json,
   registry: { fields: { key: string; kind: string; item?: { key: string; kind: string; options?: { value: string; label: string }[] }[] }[]; type: string }[] = BLOCK_DEFINITIONS as never,
 ): string {
   const parts: string[] = []
   if (typeof doc.summary === 'string') parts.push(doc.summary)
-  const blocks = doc.contentBlocks as Json | undefined
+  const blocks = (doc.contentBlocks ?? doc.answer) as Json | undefined
   if (blocks) {
     const walk = (node: unknown, out: string[]): void => {
       if (!node || typeof node !== 'object') return

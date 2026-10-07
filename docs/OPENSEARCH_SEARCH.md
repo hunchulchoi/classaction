@@ -97,3 +97,5 @@
 - `GET /api/search?mode=suggest&q=...`: 제목 `bool_prefix`와 `title.keyword` 부분 일치 검색(Nori의 입력 중 한글 분절 보완), 최소 2자·최대 100자·최대 5개. 일반 검색과 동일한 원본 공개 권한 재검증 적용. 서비스 오류는 503, 추천 성공 응답은 `Cache-Control: no-store`.
 - `HeaderSearch`: 250ms debounce, 요청 취소, 한글 조합 입력, 키보드 선택, 접근 가능한 combobox/listbox, 모바일 너비 대응.
 - `HighlightText`/`searchSnippet`: 추천 제목 및 검색 결과 제목·요약에 안전한 텍스트 강조, 검색어 주변 요약.
+
+2026-10-07 재확인 #4: 저장 원본 기준 동기화·FAQ 답변 추출 및 22건 재색인 — [후속 수정](PLANE_RECHECK4_FIXES_2026-10-07.md).

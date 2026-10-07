@@ -39,7 +39,8 @@ COPY --from=build --chown=node:node /app/package.json ./package.json
 COPY --from=build --chown=node:node /app/next.config.ts ./next.config.ts
 COPY --from=build --chown=node:node /app/tsconfig.json ./tsconfig.json
 COPY --from=build --chown=node:node /app/src ./src
+COPY --from=build --chown=node:node /app/scripts ./scripts
 USER node
 EXPOSE 3000
 # restart: "no"라 migrate 실패 시 컨테이너가 Exited로 남지 않게 재시도 루프를 둔다.
-CMD ["sh", "-c", "i=0; until ./node_modules/.bin/payload migrate; do i=$((i+1)); [ $i -ge 10 ] && exit 1; sleep 3; done; exec ./node_modules/.bin/next start"]
+CMD ["sh", "scripts/start.sh"]

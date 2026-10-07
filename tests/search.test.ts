@@ -107,3 +107,19 @@ test('toSearchDoc resolves a numeric parent id into the parent slug', async () =
   const doc = toSearchDoc('faq', { id: 3, question: '질문?', lawsuit: 7 }, { slug: 'coupang' })
   assert.equal(doc.url, '/case/coupang#faq')
 })
+
+test('FAQ answers are indexed as visible rich text without links or internal fields', () => {
+  const result = toSearchDoc('faq', {
+    id: 1, question: '참여 안내', lawsuit: 10,
+    answer: { type: 'doc', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: '참가비는 10,000원입니다.', marks: [{ type: 'link', attrs: { href: 'https://private.invalid' } }] }] },
+      { type: 'presetBlock', attrs: { blockType: 'timeline', data: { steps: [{ date: '2026-10-01', title: '답변 공개', description: 'FAQ 본문' }] } } },
+      { type: 'image', attrs: { src: 'https://private.invalid/image' } },
+    ] },
+    auditReason: '내부 검토 사유',
+  }, { slug: 'public-case' })
+  assert.match(result.body, /참가비는 10,000원/)
+  assert.match(result.body, /답변 공개/)
+  assert.doesNotMatch(result.body, /private.invalid|내부 검토 사유/)
+  assert.equal(result.url, '/case/public-case#faq')
+})
