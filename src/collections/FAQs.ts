@@ -10,7 +10,11 @@ import { removeSearchDoc, syncSearchIndex } from '../hooks/sync-search'
 export const FAQs: CollectionConfig = {
   slug: 'faqs',
   defaultSort: 'sortOrder',
-  admin: { useAsTitle: 'question', defaultColumns: ['question', 'lawsuit', 'sortOrder', 'publicationStatus'] },
+  admin: {
+    useAsTitle: 'question',
+    defaultColumns: ['question', 'lawsuit', 'sortOrder', 'publicationStatus'],
+    components: { edit: { Status: '@/components/admin/PublicationStatus#PublicationStatus' } },
+  },
   versions: {
     drafts: { autosave: { interval: 1000 }, validate: false },
     maxPerDoc: 100,

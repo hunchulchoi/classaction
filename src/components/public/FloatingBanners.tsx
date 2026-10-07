@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 export interface BannerDoc {
   id: number | string
@@ -42,12 +42,19 @@ function BannerThumb({ src, alt }: { src?: string | null; alt: string }) {
 }
 
 /** 플로팅 배너 (UI-203): 프로토타입 레퍼런스 규격 맞춤 — 접기/펼치기 및 이미지 지원 */
-export function FloatingBanners({ banners }: { banners: BannerDoc[] }) {
-  const [collapsed, setCollapsed] = useState(false)
+export function FloatingBanners({ banners, initiallyCollapsed = true }: { banners: BannerDoc[]; initiallyCollapsed?: boolean }) {
+  const [collapsed, setCollapsed] = useState(initiallyCollapsed)
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 801px)')
+    const sync = () => setCollapsed(!media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
   if (!banners.length) return null
 
   return (
-    <div className="floating-banner" aria-label="안내 배너">
+    <div className={`floating-banner${collapsed ? ' is-collapsed' : ''}`} aria-label="안내 배너">
       <button
         type="button"
         className="floating-banner-toggle"

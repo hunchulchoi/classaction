@@ -479,6 +479,7 @@ button.popup-cta { border: 0; cursor: pointer; }
   box-shadow: -4px 6px 20px rgba(15, 23, 42, 0.15);
   overflow: hidden;
 }
+.floating-banner.is-collapsed .floating-banner-panel { display: none; }
 .floating-banner-item {
   display: block;
   padding: 12px;
@@ -630,7 +631,7 @@ button.popup-cta { border: 0; cursor: pointer; }
 .site-footer { padding-bottom: 20px; }
 @media (max-width: 800px) {
   .floating-banner { top: auto; bottom: 24px; }
-  .floating-banner-panel { display: none; }
+  .floating-banner-panel { max-height: 50dvh; overflow-y: auto; }
 }
 @media (max-width: 680px) {
   .floating-banner { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }

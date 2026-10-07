@@ -11,7 +11,11 @@ import { ensureUniqueSlug, stampPublishedAt } from '../hooks/lawsuit-admin'
 
 export const Notices: CollectionConfig = {
   slug: 'notices',
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'lawsuit', 'publicationStatus', 'updatedAt'] },
+  admin: {
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'lawsuit', 'publicationStatus', 'updatedAt'],
+    components: { edit: { Status: '@/components/admin/PublicationStatus#PublicationStatus' } },
+  },
   versions: {
     drafts: { autosave: { interval: 1000 }, validate: false },
     maxPerDoc: 100,

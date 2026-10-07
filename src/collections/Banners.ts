@@ -7,7 +7,11 @@ import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
 export const Banners: CollectionConfig = {
   slug: 'banners',
   defaultSort: 'sortOrder',
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'position', 'sortOrder', 'publicationStatus'] },
+  admin: {
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'position', 'sortOrder', 'publicationStatus'],
+    components: { edit: { Status: '@/components/admin/PublicationStatus#PublicationStatus' } },
+  },
   versions: {
     drafts: { autosave: { interval: 1000 }, validate: false },
     maxPerDoc: 100,

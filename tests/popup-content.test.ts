@@ -21,11 +21,29 @@ test('hiding popups for today suppresses the full queue while per-popup preferen
   assert.equal(popupDismissIndex(0, popups.length, false), 1, 'ordinary close advances to the next popup')
 })
 
-test('PopupLayer renders demo CTA labels without a URL as a close button', () => {
+test('PopupLayer never presents a labeled action as a CTA when its URL is missing', () => {
   const html = renderToStaticMarkup(createElement(PopupLayer, { popups: [{
     id: 'demo', title: '안내', body: '## 진행 안내\n본문', buttonLabel: '안내 확인하기', buttonUrl: null,
   }] }))
   assert.match(html, /class="popup-section-head"/)
-  assert.match(html, /<button type="button" class="popup-cta">안내 확인하기<\/button>/)
+  assert.doesNotMatch(html, /class="popup-cta"/)
+  assert.match(html, /class="popup-close">닫기<\/button>/)
   assert.doesNotMatch(html, /href="null"/)
+})
+
+test('PopupLayer first render is independent of persisted browser dismissal preferences', async () => {
+  const { PopupLayer } = await import('../src/components/public/PopupLayer')
+  const { createElement } = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  const markup = (hide: boolean) => {
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => hide ? new Date(Date.now() + 60_000).toISOString() : null } })
+    return renderToStaticMarkup(createElement(PopupLayer, { popups: [{ id: 99, title: 'SSR 체크' }] }))
+  }
+  try {
+    assert.equal(markup(false), markup(true), 'server and first browser render must not diverge based on localStorage')
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original)
+    else Reflect.deleteProperty(globalThis, 'localStorage')
+  }
 })

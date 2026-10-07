@@ -57,7 +57,7 @@ test('FloatingBanners renders reference layout matching demo prototype', async (
       destinationUrl: null,
     },
   ]
-  const html = renderToStaticMarkup(React.createElement(FloatingBanners, { banners: sampleBanners }))
+  const html = renderToStaticMarkup(React.createElement(FloatingBanners, { banners: sampleBanners, initiallyCollapsed: false }))
 
   // Must match reference demo classes & elements
   assert.match(html, /class="[^"]*floating-banner[^"]*"/)
@@ -85,6 +85,16 @@ test('FloatingBanners returns null when banners array is empty', async () => {
   assert.equal(html, '')
 })
 
+test('FloatingBanners starts collapsed on SSR so compact layouts do not cover content before hydration', async () => {
+  const React = (await import('react')).default
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { FloatingBanners } = await import('../src/components/public/FloatingBanners')
+  const html = renderToStaticMarkup(React.createElement(FloatingBanners, { banners: [{ id: 1, title: '사건' }] }))
+  assert.match(html, /class="floating-banner is-collapsed"/)
+  assert.match(html, /aria-label="배너 열기" aria-expanded="false"/)
+  assert.doesNotMatch(html, /floating-banner-panel/)
+})
+
 test('resolveBannerImageUrl falls back to matched banner images if no uploaded media', async () => {
   const { resolveBannerImageUrl } = await import('../src/banners/images')
   assert.equal(
@@ -108,5 +118,3 @@ test('resolveBannerImageUrl falls back to matched banner images if no uploaded m
     undefined
   )
 })
-
-

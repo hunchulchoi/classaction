@@ -41,7 +41,7 @@ function kstMidnight(): string {
 
 /** 예약 팝업 (UI-202): 배경 스크롤 잠금·포커스·Esc·오늘 안 보기·스크롤 안내 소멸. */
 export function PopupLayer({ popups }: { popups: PopupDoc[] }) {
-  const [queue] = useState(() => visibleQueue(popups))
+  const [queue, setQueue] = useState(popups)
   const [index, setIndex] = useState(0)
   const dialogRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -50,6 +50,11 @@ export function PopupLayer({ popups }: { popups: PopupDoc[] }) {
   const previousFocus = useRef<Element | null>(null)
 
   const current = queue[index]
+  const queueLength = queue.length
+
+  useEffect(() => {
+    setQueue(visibleQueue(popups))
+  }, [popups])
 
   const close = useCallback((hideToday: boolean) => {
     if (hideToday && current) {
@@ -59,8 +64,8 @@ export function PopupLayer({ popups }: { popups: PopupDoc[] }) {
         // 저장 실패 시에도 팝업은 닫는다
       }
     }
-    setIndex((i) => popupDismissIndex(i, queue.length, hideToday))
-  }, [current])
+    setIndex((i) => popupDismissIndex(i, queueLength, hideToday))
+  }, [current, queueLength])
 
   useEffect(() => {
     if (!current) return
@@ -145,10 +150,6 @@ export function PopupLayer({ popups }: { popups: PopupDoc[] }) {
             <a className="popup-cta" href={current.buttonUrl} target="_blank" rel="noopener noreferrer">
               {current.buttonLabel || '자세히 보기'}
             </a>
-          ) : current.buttonLabel ? (
-            <button type="button" className="popup-cta" onClick={() => close(false)}>
-              {current.buttonLabel}
-            </button>
           ) : null}
           <button type="button" className="popup-close" onClick={() => close(false)}>
             닫기

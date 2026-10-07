@@ -6,7 +6,11 @@ const styles = readFileSync(new URL('../src/app/(frontend)/styles.css', import.m
 
 test('public sticky CTA is visible on desktop and compact screens keep floating banners from covering content', () => {
   assert.doesNotMatch(styles, /\.cta-bar\s*\{\s*display:\s*none;/)
-  assert.match(styles, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.floating-banner-panel\s*\{\s*display:\s*none;/)
+  assert.doesNotMatch(styles, /@media\s*\(max-width:\s*800px\)[\s\S]*?\.floating-banner-panel\s*\{\s*display:\s*none;/)
+  assert.match(styles, /\.floating-banner\.is-collapsed\s+\.floating-banner-panel\s*\{\s*display:\s*none;/)
+  assert.match(styles, /\.floating-banner-panel\s*\{[^}]*max-height:\s*50dvh/s)
+  const banner = readFileSync(new URL('../src/components/public/FloatingBanners.tsx', import.meta.url), 'utf8')
+  assert.match(banner, /className=\{`floating-banner\$\{collapsed \? ' is-collapsed' : ''\}`\}/)
 })
 
 test('popup scrolling stays inside the modal and its hint dismisses after scrolling begins', () => {

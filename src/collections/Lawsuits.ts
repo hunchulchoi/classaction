@@ -24,6 +24,10 @@ export const Lawsuits: CollectionConfig = {
         { label: '데스크톱', name: 'desktop', width: 1440, height: 900 },
       ],
     },
+    components: {
+      beforeList: ['@/components/admin/LawsuitTrashFilter#LawsuitTrashFilter'],
+      edit: { Status: '@/components/admin/PublicationStatus#PublicationStatus' },
+    },
   },
   versions: {
     drafts: { autosave: { interval: 1000 }, validate: false },
