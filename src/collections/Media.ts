@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { CollectionBeforeOperationHook, CollectionConfig } from 'payload'
-import { canManageUsers } from '../policies/content-policies.mjs'
+import { canManageUsers, canWriteAuthenticated } from '../policies/content-policies.mjs'
 
 export const MAX_MEDIA_FILE_BYTES = 10 * 1024 * 1024
 export const ALLOWED_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -28,6 +28,9 @@ export const prepareMediaUpload: CollectionBeforeOperationHook = ({ operation, r
 
   const data = (args as { data?: { url?: string | null; filename?: string | null } } | undefined)?.data
   if (!req.file) {
+    // The S3 plugin clears req.file before persisting the verified upload's metadata.
+    // REST requests start with empty context; data/query flags cannot enable this path.
+    if (operation === 'update' && req.context?.skipCloudStorage === true) return
     if (data?.url || data?.filename) {
       throw new Error('Media must be added by direct file upload; remote URL fetches are not accepted.')
     }
@@ -49,6 +52,7 @@ export const prepareMediaUpload: CollectionBeforeOperationHook = ({ operation, r
 
 export const Media: CollectionConfig = {
   slug: 'media',
+  labels: { singular: '이미지', plural: '이미지 보관함' },
   admin: {
     useAsTitle: 'alt',
     defaultColumns: ['filename', 'alt', 'filesize', 'updatedAt'],
@@ -56,7 +60,7 @@ export const Media: CollectionConfig = {
   },
   access: {
     read: () => true,
-    create: canManageUsers,
+    create: canWriteAuthenticated,
     update: canManageUsers,
     delete: () => false,
   },
@@ -95,7 +99,7 @@ export const Media: CollectionConfig = {
     pasteURL: false,
   },
   fields: [
-    { name: 'alt', type: 'text', required: true, admin: { description: '이미지를 보지 못하는 이용자를 위한 설명입니다.' } },
-    { name: 'caption', type: 'text' },
+    { name: 'alt', type: 'text', label: '사진 설명', required: true, admin: { description: '이미지를 보지 못하는 이용자를 위한 설명입니다.' } },
+    { name: 'caption', type: 'text', label: '사진 아래 설명' },
   ],
 }

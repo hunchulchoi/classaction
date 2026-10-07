@@ -3,6 +3,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildConfig } from 'payload'
+import { ko } from '@payloadcms/translations/languages/ko'
 import { s3Storage } from '@payloadcms/storage-s3'
 import sharp from 'sharp'
 import { Users } from './collections/Users'
@@ -22,6 +23,7 @@ const runtime = readRuntimeConfig()
 const minio = readMinioConfig()
 
 export default buildConfig({
+  i18n: { supportedLanguages: { ko }, fallbackLanguage: 'ko' },
   admin: {
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },

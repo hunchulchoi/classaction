@@ -63,6 +63,14 @@ function renderChildren(node: Json, inline: boolean, ctx?: PresetBlockContext): 
 function renderBlock(node: Json, key: number, ctx?: PresetBlockContext): ReactNode {
   const attrs = node.attrs as Json | undefined
   switch (node.type) {
+    case 'image':
+      return (
+        <figure key={key} className="rich-content-image" style={{ margin: '24px 0' }}>
+          {/* Uploaded assets already have responsive sizes; arbitrary CMS URLs cannot use Next Image optimization. */}
+          <img src={attrs?.src as string} alt={(attrs?.alt as string) ?? ''} loading="lazy" style={{ maxWidth: '100%', height: 'auto' }} />
+          {attrs?.caption ? <figcaption style={{ fontSize: '0.875em', color: 'var(--muted, #64748b)', marginTop: 8, textAlign: 'center' }}>{attrs.caption as string}</figcaption> : null}
+        </figure>
+      )
     case 'paragraph':
       return (
         <p key={key} style={textAlignStyle(attrs)}>

@@ -4,6 +4,8 @@ import { recordContentAudit } from '../hooks/record-content-audit'
 import { applyEffectiveRecruitmentStatus } from '../hooks/apply-effective-recruitment'
 import { ensureUniqueSlug, stampPublishedAt } from '../hooks/lawsuit-admin'
 import { contentDocField } from './fields/contentDoc'
+import { validateArticleSlug } from './fields/articleSlug'
+import { blogAuthoringFields } from './fields/blogAuthoring'
 import { deletedAtFields } from './fields/deletedAt'
 import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
 import { removeSearchDoc, syncSearchIndex } from '../hooks/sync-search'
@@ -41,18 +43,17 @@ export const Lawsuits: CollectionConfig = {
     afterChange: [recordContentAudit, syncSearchIndex],
     afterDelete: [removeSearchDoc],
   },
-  fields: [
-    { name: 'title', type: 'text', label: '사건 제목', required: true, index: true },
+  fields: blogAuthoringFields([
+    { name: 'title', type: 'text', admin: { className: 'cms-article-title', placeholder: '제목을 입력하세요' }, label: '사건 제목', required: true, index: true },
     {
       name: 'slug',
       type: 'text',
-      label: '공개 주소 (slug)',
+      label: '공개 주소',
       required: true,
       unique: true,
       index: true,
-      validate: (value: unknown) =>
-        /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(value ?? '')) || '공개 주소는 영문 소문자·숫자·하이픈(-)만 사용할 수 있습니다.',
-      admin: { description: '/case/[주소] 형태로 공개됩니다. 예: coupang-privacy-2026' },
+      validate: validateArticleSlug,
+      admin: { description: '비워두면 자동으로 만들어집니다. 필요할 때만 공개 주소를 수정하세요.' },
     },
     {
       name: 'category',
@@ -69,7 +70,7 @@ export const Lawsuits: CollectionConfig = {
       ],
     },
     { name: 'summary', type: 'textarea', label: '한 줄 요약' },
-    { name: 'featuredImage', type: 'relationship', label: '대표 이미지', relationTo: 'media', admin: { description: '대표 이미지는 1200×630 비율을 권장합니다.' } },
+    { name: 'featuredImage', type: 'relationship', label: '대표 이미지', relationTo: 'media', admin: { description: '권장 크기 1200 × 630px · JPEG, PNG, WebP', components: { Field: '@/components/fields/CoverImageField#CoverImageField' } } },
     { name: 'bodyMedia', type: 'relationship', label: '본문 미디어', relationTo: 'media', hasMany: true },
     {
       name: 'recruitmentStart',
@@ -151,5 +152,16 @@ export const Lawsuits: CollectionConfig = {
       admin: { description: '작업 담당자를 지정합니다. 비어 있으면 목록에서 미배정으로 보입니다.' },
     },
     { name: 'auditReason', type: 'textarea', label: '변경 사유', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
-  ],
+  ], {
+    canvas: ['title', 'featuredImage', 'summary', 'contentBlocks'],
+    sidebar: ['publicationStatus', 'assignee'],
+    hidden: ['bodyMedia'],
+    groups: [
+      { label: '사건 기본 설정', collapsed: false, fields: ['category', ['recruitmentStatus', 'stage']] },
+      { label: '모집 기간', fields: [['recruitmentStart', 'recruitmentDeadline']] },
+      { label: '참여 신청 버튼', fields: ['applicationUrl', ['showCTA', 'ctaPriority']] },
+      { label: '공개 주소 및 발행 정보', fields: ['slug', 'publishedAt'] },
+      { label: '변경 기록 및 보관', fields: ['auditReason', 'deletedAt', 'deletedBy'] },
+    ],
+  }),
 }

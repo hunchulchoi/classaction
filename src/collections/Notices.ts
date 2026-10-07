@@ -2,10 +2,12 @@ import type { CollectionConfig } from 'payload'
 import { canReadPublicOrAuthenticated, canWriteAuthenticated, denyAccess, canManageSensitiveContent, canUpdateContent } from '../policies/content-policies.mjs'
 import { recordContentAudit } from '../hooks/record-content-audit'
 import { contentDocField } from './fields/contentDoc'
+import { validateArticleSlug } from './fields/articleSlug'
+import { blogAuthoringFields } from './fields/blogAuthoring'
 import { deletedAtFields } from './fields/deletedAt'
 import { syncDeletedBy, validateRestore } from '../hooks/soft-delete'
 import { removeSearchDoc, syncSearchIndex } from '../hooks/sync-search'
-import { stampPublishedAt } from '../hooks/lawsuit-admin'
+import { ensureUniqueSlug, stampPublishedAt } from '../hooks/lawsuit-admin'
 
 export const Notices: CollectionConfig = {
   slug: 'notices',
@@ -21,11 +23,11 @@ export const Notices: CollectionConfig = {
     update: canUpdateContent,
     delete: denyAccess,
   },
-  hooks: { beforeChange: [stampPublishedAt, syncDeletedBy, validateRestore], afterChange: [recordContentAudit, syncSearchIndex],
+  hooks: { beforeValidate: [ensureUniqueSlug], beforeChange: [stampPublishedAt, syncDeletedBy, validateRestore], afterChange: [recordContentAudit, syncSearchIndex],
     afterDelete: [removeSearchDoc] },
-  fields: [
-    { name: 'title', type: 'text', label: '공지 제목', required: true, index: true },
-    { name: 'slug', type: 'text', label: '공개 주소 (slug)', required: true, unique: true, index: true },
+  fields: blogAuthoringFields([
+    { name: 'title', type: 'text', admin: { className: 'cms-article-title', placeholder: '제목을 입력하세요' }, label: '공지 제목', required: true, index: true },
+    { name: 'slug', type: 'text', label: '공개 주소', validate: validateArticleSlug, admin: { description: '비워두면 자동으로 만들어집니다. 필요할 때만 수정하세요.' }, required: true, unique: true, index: true },
     {
       name: 'caseNumber',
       type: 'text',
@@ -33,7 +35,7 @@ export const Notices: CollectionConfig = {
       index: true,
       admin: { description: '공지 목록에서 제목 앞에 표시됩니다. 사건 구분은 아래 사건 연결(FK)로 관리합니다.' },
     },
-    { name: 'featuredImage', type: 'relationship', label: '대표 이미지', relationTo: 'media' },
+    { name: 'featuredImage', type: 'relationship', label: '대표 이미지', relationTo: 'media', admin: { description: '권장 크기 1200 × 630px · JPEG, PNG, WebP', components: { Field: '@/components/fields/CoverImageField#CoverImageField' } } },
     { name: 'bodyMedia', type: 'relationship', label: '본문 미디어', relationTo: 'media', hasMany: true },
     { name: 'lawsuit', type: 'relationship', label: '연결 사건', relationTo: 'lawsuits', index: true, required: true },
     contentDocField({ name: 'contentBlocks', label: '본문' }),
@@ -41,6 +43,7 @@ export const Notices: CollectionConfig = {
       name: 'publicationStatus',
       access: { create: canManageSensitiveContent, update: canManageSensitiveContent },
       type: 'select',
+      label: '게시 상태',
       required: true,
       defaultValue: 'draft',
       options: [
@@ -50,7 +53,7 @@ export const Notices: CollectionConfig = {
       ],
       index: true,
     },
-    { name: 'publishedAt', type: 'date', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
+    { name: 'publishedAt', type: 'date', label: '발행 시각', index: true, access: { create: canManageSensitiveContent, update: canManageSensitiveContent } },
     ...deletedAtFields(),
     {
       name: 'assignee',
@@ -59,6 +62,15 @@ export const Notices: CollectionConfig = {
       label: '담당자 (선택)',
       admin: { description: '작업 담당자를 지정합니다. 비어 있으면 목록에서 미배정으로 보입니다.' },
     },
-    { name: 'auditReason', type: 'textarea', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
-  ],
+    { name: 'auditReason', type: 'textarea', label: '변경 사유', access: { read: canManageSensitiveContent, create: canManageSensitiveContent, update: canManageSensitiveContent }, admin: { description: '상태 변경이나 복원 사유를 기록합니다.' } },
+  ], {
+    canvas: ['title', 'featuredImage', 'contentBlocks'],
+    sidebar: ['publicationStatus', 'assignee'],
+    hidden: ['bodyMedia'],
+    groups: [
+      { label: '연결 사건', collapsed: false, fields: ['lawsuit', 'caseNumber'] },
+      { label: '공개 주소 및 발행 정보', fields: ['slug', 'publishedAt'] },
+      { label: '변경 기록 및 보관', fields: ['auditReason', 'deletedAt', 'deletedBy'] },
+    ],
+  }),
 }

@@ -178,26 +178,10 @@ export interface Lawsuit {
   id: number;
   title: string;
   /**
-   * /case/[주소] 형태로 공개됩니다. 예: coupang-privacy-2026
-   */
-  slug: string;
-  category: 'securities' | 'derivative' | 'consumer' | 'privacy' | 'etc';
-  summary?: string | null;
-  /**
-   * 대표 이미지는 1200×630 비율을 권장합니다.
+   * 권장 크기 1200 × 630px · JPEG, PNG, WebP
    */
   featuredImage?: (number | null) | Media;
-  bodyMedia?: (number | Media)[] | null;
-  recruitmentStart?: string | null;
-  /**
-   * 입력한 시각 정각부터 모집이 마감됩니다. 날짜만 입력하면 다음 날 0시부터 마감입니다.
-   */
-  recruitmentDeadline?: string | null;
-  recruitmentStatus: 'recruiting' | 'recruitmentClosed' | 'inProgress' | 'concluded';
-  /**
-   * 1 원고 모집 · 2 모집 마감 · 3 소송 진행 · 4 판결
-   */
-  stage: number;
+  summary?: string | null;
   contentBlocks?:
     | {
         [k: string]: unknown;
@@ -207,17 +191,40 @@ export interface Lawsuit {
     | number
     | boolean
     | null;
+  publicationStatus: 'draft' | 'published' | 'private';
+  /**
+   * 작업 담당자를 지정합니다. 비어 있으면 목록에서 미배정으로 보입니다.
+   */
+  assignee?: (number | null) | User;
+  category: 'securities' | 'derivative' | 'consumer' | 'privacy' | 'etc';
+  recruitmentStatus: 'recruiting' | 'recruitmentClosed' | 'inProgress' | 'concluded';
+  /**
+   * 1 원고 모집 · 2 모집 마감 · 3 소송 진행 · 4 판결
+   */
+  stage: number;
+  recruitmentStart?: string | null;
+  /**
+   * 입력한 시각 정각부터 모집이 마감됩니다. 날짜만 입력하면 다음 날 0시부터 마감입니다.
+   */
+  recruitmentDeadline?: string | null;
   applicationUrl?: string | null;
   showCTA?: boolean | null;
   /**
    * 클수록 상단 CTA 후보가 됩니다.
    */
   ctaPriority?: number | null;
-  publicationStatus: 'draft' | 'published' | 'private';
+  /**
+   * 비워두면 자동으로 만들어집니다. 필요할 때만 공개 주소를 수정하세요.
+   */
+  slug: string;
   /**
    * 첫 발행 시각이 자동 기록됩니다.
    */
   publishedAt?: string | null;
+  /**
+   * 상태 변경이나 복원 사유를 기록합니다.
+   */
+  auditReason?: string | null;
   /**
    * 삭제 즉시 공개 대상에서 제외되고, 비우면 복원됩니다.
    */
@@ -226,14 +233,7 @@ export interface Lawsuit {
    * 삭제를 실행한 계정(자동 기록)
    */
   deletedBy?: (number | null) | User;
-  /**
-   * 작업 담당자를 지정합니다. 비어 있으면 목록에서 미배정으로 보입니다.
-   */
-  assignee?: (number | null) | User;
-  /**
-   * 상태 변경이나 복원 사유를 기록합니다.
-   */
-  auditReason?: string | null;
+  bodyMedia?: (number | Media)[] | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -296,14 +296,10 @@ export interface Media {
 export interface Notice {
   id: number;
   title: string;
-  slug: string;
   /**
-   * 공지 목록에서 제목 앞에 표시됩니다. 사건 구분은 아래 사건 연결(FK)로 관리합니다.
+   * 권장 크기 1200 × 630px · JPEG, PNG, WebP
    */
-  caseNumber?: string | null;
   featuredImage?: (number | null) | Media;
-  bodyMedia?: (number | Media)[] | null;
-  lawsuit: number | Lawsuit;
   contentBlocks?:
     | {
         [k: string]: unknown;
@@ -314,7 +310,24 @@ export interface Notice {
     | boolean
     | null;
   publicationStatus: 'draft' | 'published' | 'private';
+  /**
+   * 작업 담당자를 지정합니다. 비어 있으면 목록에서 미배정으로 보입니다.
+   */
+  assignee?: (number | null) | User;
+  lawsuit: number | Lawsuit;
+  /**
+   * 공지 목록에서 제목 앞에 표시됩니다. 사건 구분은 아래 사건 연결(FK)로 관리합니다.
+   */
+  caseNumber?: string | null;
+  /**
+   * 비워두면 자동으로 만들어집니다. 필요할 때만 수정하세요.
+   */
+  slug: string;
   publishedAt?: string | null;
+  /**
+   * 상태 변경이나 복원 사유를 기록합니다.
+   */
+  auditReason?: string | null;
   /**
    * 삭제 즉시 공개 대상에서 제외되고, 비우면 복원됩니다.
    */
@@ -323,14 +336,7 @@ export interface Notice {
    * 삭제를 실행한 계정(자동 기록)
    */
   deletedBy?: (number | null) | User;
-  /**
-   * 작업 담당자를 지정합니다. 비어 있으면 목록에서 미배정으로 보입니다.
-   */
-  assignee?: (number | null) | User;
-  /**
-   * 상태 변경이나 복원 사유를 기록합니다.
-   */
-  auditReason?: string | null;
+  bodyMedia?: (number | Media)[] | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -351,11 +357,18 @@ export interface Faq {
     | number
     | boolean
     | null;
-  bodyMedia?: (number | Media)[] | null;
+  publicationStatus: 'draft' | 'published' | 'private';
+  /**
+   * 작업 담당자를 지정합니다. 비어 있으면 목록에서 미배정으로 보입니다.
+   */
+  assignee?: (number | null) | User;
   lawsuit?: (number | null) | Lawsuit;
   sortOrder: number;
-  publicationStatus: 'draft' | 'published' | 'private';
   publishedAt?: string | null;
+  /**
+   * 상태 변경이나 복원 사유를 기록합니다.
+   */
+  auditReason?: string | null;
   /**
    * 삭제 즉시 공개 대상에서 제외되고, 비우면 복원됩니다.
    */
@@ -364,14 +377,7 @@ export interface Faq {
    * 삭제를 실행한 계정(자동 기록)
    */
   deletedBy?: (number | null) | User;
-  /**
-   * 작업 담당자를 지정합니다. 비어 있으면 목록에서 미배정으로 보입니다.
-   */
-  assignee?: (number | null) | User;
-  /**
-   * 상태 변경이나 복원 사유를 기록합니다.
-   */
-  auditReason?: string | null;
+  bodyMedia?: (number | Media)[] | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -705,25 +711,25 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface LawsuitsSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
-  category?: T;
-  summary?: T;
   featuredImage?: T;
-  bodyMedia?: T;
-  recruitmentStart?: T;
-  recruitmentDeadline?: T;
+  summary?: T;
+  contentBlocks?: T;
+  publicationStatus?: T;
+  assignee?: T;
+  category?: T;
   recruitmentStatus?: T;
   stage?: T;
-  contentBlocks?: T;
+  recruitmentStart?: T;
+  recruitmentDeadline?: T;
   applicationUrl?: T;
   showCTA?: T;
   ctaPriority?: T;
-  publicationStatus?: T;
+  slug?: T;
   publishedAt?: T;
+  auditReason?: T;
   deletedAt?: T;
   deletedBy?: T;
-  assignee?: T;
-  auditReason?: T;
+  bodyMedia?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -734,18 +740,18 @@ export interface LawsuitsSelect<T extends boolean = true> {
  */
 export interface NoticesSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
-  caseNumber?: T;
   featuredImage?: T;
-  bodyMedia?: T;
-  lawsuit?: T;
   contentBlocks?: T;
   publicationStatus?: T;
+  assignee?: T;
+  lawsuit?: T;
+  caseNumber?: T;
+  slug?: T;
   publishedAt?: T;
+  auditReason?: T;
   deletedAt?: T;
   deletedBy?: T;
-  assignee?: T;
-  auditReason?: T;
+  bodyMedia?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -757,15 +763,15 @@ export interface NoticesSelect<T extends boolean = true> {
 export interface FaqsSelect<T extends boolean = true> {
   question?: T;
   answer?: T;
-  bodyMedia?: T;
+  publicationStatus?: T;
+  assignee?: T;
   lawsuit?: T;
   sortOrder?: T;
-  publicationStatus?: T;
   publishedAt?: T;
+  auditReason?: T;
   deletedAt?: T;
   deletedBy?: T;
-  assignee?: T;
-  auditReason?: T;
+  bodyMedia?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

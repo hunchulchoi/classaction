@@ -5,6 +5,8 @@ import { Color, TextStyle } from '@tiptap/extension-text-style'
 import { Highlight } from '@tiptap/extension-highlight'
 import { PresetBlock } from './extensions/presetBlock'
 import { getBlockDefinition } from './blocks/registry'
+import { ContentImage } from './extensions/image'
+import { sanitizeImageSource, sanitizeMediaId } from './media-images'
 
 /**
  * TipTap 문서 스키마와 저장 데이터 정제 규칙.
@@ -27,6 +29,7 @@ export const editorExtensions = (options?: { presetBlock?: AnyExtension }) => [
   TextStyle,
   Color,
   Highlight.configure({ multicolor: true }),
+  ContentImage,
   options?.presetBlock ?? PresetBlock,
 ]
 
@@ -53,6 +56,12 @@ const textAlignAttr: AttrSanitizer = (value) => (typeof value === 'string' && TE
 const colorAttr: AttrSanitizer = (value) => (typeof value === 'string' && COLOR_PATTERN.test(value) ? value : undefined)
 
 const NODE_ATTR_SANITIZERS: Record<string, Record<string, AttrSanitizer>> = {
+  image: {
+    src: sanitizeImageSource,
+    alt: (value) => typeof value === 'string' ? value.slice(0, 500) : '',
+    caption: (value) => typeof value === 'string' ? value.slice(0, 1000) : '',
+    mediaId: sanitizeMediaId,
+  },
   paragraph: { textAlign: textAlignAttr },
   heading: {
     level: (value) => (typeof value === 'number' && HEADING_LEVELS.has(value) ? value : undefined),
@@ -74,7 +83,7 @@ const MARK_ATTR_SANITIZERS: Record<string, Record<string, AttrSanitizer>> = {
 }
 
 /** 블록 위치에 올 수 있는 노드. listItem은 목록 자식으로만 허용한다. */
-const BLOCK_NODES = new Set(['paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote', 'horizontalRule', 'codeBlock', 'presetBlock'])
+const BLOCK_NODES = new Set(['paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote', 'horizontalRule', 'codeBlock', 'presetBlock', 'image'])
 const INLINE_PARENTS = new Set(['paragraph', 'heading'])
 
 type Json = Record<string, unknown>
@@ -165,6 +174,11 @@ function sanitizeBlock(node: unknown, seenBlockIds: Set<string>): Json | undefin
   if (!BLOCK_NODES.has(node.type)) return undefined
 
   if (node.type === 'presetBlock') return sanitizePresetBlock(node, seenBlockIds)
+
+  if (node.type === 'image') {
+    const attrs = sanitizeAttrs(NODE_ATTR_SANITIZERS.image, node.attrs)
+    return attrs?.src ? { type: 'image', attrs } : undefined
+  }
 
   if (node.type === 'horizontalRule') return { type: 'horizontalRule' }
 

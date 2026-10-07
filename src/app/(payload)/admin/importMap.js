@@ -1,3 +1,4 @@
+import { CoverImageField as CoverImageField_7559d879acc8735d2da440a57aae95b1 } from '@/components/fields/CoverImageField'
 import { ContentDocField as ContentDocField_42a9302dc16603c7ddd00356939e1691 } from '@/components/fields/ContentDocField'
 import { DeletedAtField as DeletedAtField_47c33130c395e73529e2517ba0afadab } from '@/components/fields/DeletedAtField'
 import { DemoLoginButton as DemoLoginButton_fdf12bd42251a1ae27eb78a7eb2340c0 } from '@/components/admin/DemoLoginButton'
@@ -6,6 +7,7 @@ import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc056
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "@/components/fields/CoverImageField#CoverImageField": CoverImageField_7559d879acc8735d2da440a57aae95b1,
   "@/components/fields/ContentDocField#ContentDocField": ContentDocField_42a9302dc16603c7ddd00356939e1691,
   "@/components/fields/DeletedAtField#DeletedAtField": DeletedAtField_47c33130c395e73529e2517ba0afadab,
   "@/components/admin/DemoLoginButton#DemoLoginButton": DemoLoginButton_fdf12bd42251a1ae27eb78a7eb2340c0,

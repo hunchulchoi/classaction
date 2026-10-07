@@ -3,8 +3,26 @@ import test from 'node:test'
 import { getSchema } from '@tiptap/core'
 import { Node as PMNode } from '@tiptap/pm/model'
 import { editorExtensions, sanitizeContentDoc, sanitizeHref } from '../src/editor/content-schema'
+import { sanitizeImageSource } from '../src/editor/media-images'
 
 type Json = Record<string, unknown>
+
+test('image sources accept web and root-relative URLs and reject executable or ambiguous URLs', () => {
+  assert.equal(sanitizeImageSource('/api/media/file/photo.webp'), '/api/media/file/photo.webp')
+  assert.equal(sanitizeImageSource('https://cdn.example.com/photo.webp'), 'https://cdn.example.com/photo.webp')
+  for (const source of ['//evil.example/a', '/\\evil.example/a', 'data:image/png;base64,a', 'javascript:alert(1)', 'file:///photo.png', 'https://user:pass@example.com/a', 'photo.png', '/photo\n.png']) {
+    assert.equal(sanitizeImageSource(source), undefined, source)
+  }
+})
+
+test('images preserve media reference, alt and caption through sanitizing and the editor schema', () => {
+  const image = { type: 'image', attrs: { src: '/api/media/file/photo.webp', alt: '상담 공간', caption: '법무법인 지향', mediaId: 12 } }
+  const clean = sanitizeContentDoc({ type: 'doc', content: [image, { type: 'image', attrs: { src: 'javascript:alert(1)', onerror: 'x()' } }] })
+  assert.deepEqual(clean.content, [image])
+  const node = PMNode.fromJSON(getSchema(editorExtensions()), clean)
+  assert.doesNotThrow(() => node.check())
+  assert.deepEqual(JSON.parse(JSON.stringify(node.toJSON().content?.[0])), image)
+})
 
 test('sanitizeHref allows only safe link protocols', () => {
   assert.equal(sanitizeHref('https://example.com/case'), 'https://example.com/case')

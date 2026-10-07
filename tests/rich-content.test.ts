@@ -6,6 +6,18 @@ import { RichContent } from '../src/components/RichContent'
 
 const render = (doc: unknown, context?: Parameters<typeof RichContent>[0]['context']) => renderToStaticMarkup(createElement(RichContent, { doc, context }))
 
+test('renders uploaded inline photos with accessible alt text and escaped captions', () => {
+  const html = render({ type: 'doc', content: [
+    { type: 'image', attrs: { src: '/api/media/file/office.webp', alt: '사무실 <전경>', caption: '지향 <안내>', mediaId: 12, onerror: 'alert(1)' } },
+    { type: 'image', attrs: { src: 'data:text/html,evil', alt: 'unsafe' } },
+  ] })
+  assert.match(html, /<figure class="rich-content-image" style="margin:24px 0">/)
+  assert.match(html, /src="\/api\/media\/file\/office.webp"/)
+  assert.match(html, /alt="사무실 &lt;전경&gt;"/)
+  assert.match(html, /<figcaption[^>]*>지향 &lt;안내&gt;<\/figcaption>/)
+  assert.doesNotMatch(html, /onerror|data:text|unsafe/)
+})
+
 test('renders document structure and formatting marks', () => {
   const html = render({
     type: 'doc',

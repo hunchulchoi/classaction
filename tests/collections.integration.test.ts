@@ -24,6 +24,7 @@ test('unauthenticated REST API filters content and hides user and audit data', {
   const editorPassword = `${crypto.randomUUID()}-${crypto.randomUUID()}`
   let createdLawsuitId: number | undefined
   let createdMediaId: number | undefined
+  let editorMediaId: number | undefined
   const now = Date.now()
   await client.connect()
   const existingUsers = await client.query('SELECT count(*) FROM users')
@@ -233,12 +234,20 @@ test('unauthenticated REST API filters content and hides user and audit data', {
     assert.equal(editorLogin.status, 200)
     const editorSession = await editorLogin.json() as { token: string }
     const editorAuthorization = { authorization: `JWT ${editorSession.token}` }
+    const editorUploadForm = new FormData()
+    editorUploadForm.append('_payload', JSON.stringify({ alt: 'Editor article photo' }))
+    editorUploadForm.append('file', new Blob([await sharp({ create: { width: 400, height: 300, channels: 3, background: '#445566' } }).png().toBuffer()], { type: 'image/png' }), 'editor-photo.png')
     const editorMediaCreate = await fetch(`${baseURL}/api/media`, {
-      method: 'POST',
-      headers: { ...editorAuthorization, 'content-type': 'application/json' },
-      body: JSON.stringify({ alt: 'Editor upload attempt' }),
+      method: 'POST', headers: editorAuthorization, body: editorUploadForm,
     })
-    assert.equal(editorMediaCreate.status, 403, 'editors cannot upload media')
+    assert.equal(editorMediaCreate.status, 201, 'editors can upload photos while composing articles')
+    const editorMedia = (await editorMediaCreate.json() as { doc: { id: number; url: string } }).doc
+    editorMediaId = editorMedia.id
+    const editorMediaUpdate = await fetch(`${baseURL}/api/media/${createdMediaId}`, {
+      method: 'PATCH', headers: { ...editorAuthorization, 'content-type': 'application/json' },
+      body: JSON.stringify({ alt: 'Overwrite existing image' }),
+    })
+    assert.equal(editorMediaUpdate.status, 403, 'editors cannot overwrite shared image assets')
 
     const editorUsers = await fetch(`${baseURL}/api/users?limit=100`, { headers: editorAuthorization })
     assert.equal(editorUsers.status, 200)
@@ -265,30 +274,43 @@ test('unauthenticated REST API filters content and hides user and audit data', {
       method: 'POST',
       headers: { ...editorAuthorization, 'content-type': 'application/json' },
       body: JSON.stringify({
-        title: 'Editor draft',
-        slug: `${prefix}-editor-draft`,
+        title: `${prefix} editor draft`,
+        category: 'privacy',
+        featuredImage: createdMediaId,
+        contentBlocks: { type: 'doc', content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'Photo article introduction' }] },
+          { type: 'image', attrs: { src: editorMedia.url, mediaId: editorMedia.id, alt: 'Editor article photo', caption: 'Saved photo caption' } },
+          { type: 'paragraph', content: [{ type: 'text', text: 'Continue writing after a photo' }] },
+        ] },
         publicationStatus: 'published',
         auditReason: 'editor cannot set an internal reason',
       }),
     })
-    assert.equal(editorDraftResponse.status, 201)
-    const editorDraft = await editorDraftResponse.json() as { doc: { id: number; publicationStatus: string; auditReason?: string } }
+    assert.equal(editorDraftResponse.status, 201, await editorDraftResponse.clone().text())
+    const editorDraft = await editorDraftResponse.json() as { doc: { id: number; slug: string; publicationStatus: string; auditReason?: string } }
     assert.equal(editorDraft.doc.publicationStatus, 'draft', 'editors can only create drafts')
     assert.equal(Object.hasOwn(editorDraft.doc, 'auditReason'), false)
+    assert.ok(editorDraft.doc.slug.startsWith(prefix), 'the address is generated without manual entry')
     const editDraft = await fetch(`${baseURL}/api/lawsuits/${editorDraft.doc.id}`, {
       method: 'PATCH',
       headers: { ...editorAuthorization, 'content-type': 'application/json' },
-      body: JSON.stringify({ summary: 'Editor updated draft', publicationStatus: 'published' }),
+      body: JSON.stringify({ title: `${prefix} revised editor draft`, summary: 'Editor updated draft', publicationStatus: 'published' }),
     })
     assert.equal(editDraft.status, 200)
     const editorDraftAfterEdit = await editDraft.json() as { doc: { publicationStatus: string; summary: string } }
     assert.equal(editorDraftAfterEdit.doc.publicationStatus, 'draft')
     assert.equal(editorDraftAfterEdit.doc.summary, 'Editor updated draft')
+    const reloadedArticle = await (await fetch(`${baseURL}/api/lawsuits/${editorDraft.doc.id}?depth=0`, { headers: editorAuthorization })).json() as { slug: string; featuredImage: number; contentBlocks: { content: { type: string; attrs?: { mediaId?: number; caption?: string } }[] } }
+    assert.equal(reloadedArticle.slug, editorDraft.doc.slug, 'title edits preserve the generated public URL')
+    assert.equal(reloadedArticle.featuredImage, createdMediaId)
+    const savedPhoto = reloadedArticle.contentBlocks.content.find(node => node.type === 'image')
+    assert.equal(savedPhoto?.attrs?.mediaId, editorMediaId)
+    assert.equal(savedPhoto?.attrs?.caption, 'Saved photo caption')
 
     const invalidStage = await fetch(`${baseURL}/api/lawsuits`, {
       method: 'POST',
       headers: { ...authorization, 'content-type': 'application/json' },
-      body: JSON.stringify({ title: 'Invalid stage', slug: `${prefix}-invalid-stage`, stage: 5 }),
+      body: JSON.stringify({ title: 'Invalid stage', category: 'privacy', slug: `${prefix}-invalid-stage`, stage: 5 }),
     })
     assert.equal(invalidStage.status, 400, 'out-of-range stage must be rejected by the server')
 
@@ -308,8 +330,8 @@ test('unauthenticated REST API filters content and hides user and audit data', {
       method: 'POST',
       headers: { ...authorization, 'content-type': 'application/json' },
       body: JSON.stringify({
-        title: 'Audited integration matter',
-        slug: `${prefix}-audited`,
+        title: `${prefix} audited integration matter`,
+        category: 'privacy',
         stage: 2,
         applicationUrl: 'https://example.com/apply',
         publicationStatus: 'published',
@@ -486,6 +508,7 @@ test('unauthenticated REST API filters content and hides user and audit data', {
       await client.query('DELETE FROM faqs_rels WHERE media_id = $1', [createdMediaId])
       await client.query('DELETE FROM media WHERE id = $1', [createdMediaId])
     }
+    if (editorMediaId) await client.query('DELETE FROM media WHERE id = $1', [editorMediaId])
     await client.query('DELETE FROM users_sessions WHERE _parent_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${prefix}%`])
     await client.query('DELETE FROM users WHERE email LIKE $1', [`${prefix}%`])
     await client.end()

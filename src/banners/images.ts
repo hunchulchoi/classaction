@@ -1,9 +1,3 @@
-const fallbackBannerImages: string[] = [
-  '/images/banners/banner-coupang.webp',
-  '/images/banners/banner-samsung.webp',
-  '/images/banners/banner-cafe.webp',
-]
-
 export function extractMediaUrl(value: unknown): string | undefined {
   if (typeof value === 'object' && value !== null && typeof (value as { url?: unknown }).url === 'string') {
     return (value as { url: string }).url

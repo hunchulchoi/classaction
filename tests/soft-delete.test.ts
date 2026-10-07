@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { flattenAllFields } from 'payload'
 import { syncDeletedBy, validateRestore } from '../src/hooks/soft-delete'
 import { deletedAtFields } from '../src/collections/fields/deletedAt'
 import { Lawsuits } from '../src/collections/Lawsuits'
@@ -58,7 +59,7 @@ test('validateRestore is inert unless deletedAt is explicitly cleared', async ()
 
 test('all trash-enabled collections expose deletedBy and wire the hooks', () => {
   for (const collection of [Lawsuits, Notices, FAQs, Popups, Banners]) {
-    const names = collection.fields.map((f) => ('name' in f ? f.name : undefined))
+    const names = flattenAllFields({ fields: collection.fields }).map((f) => f.name)
     assert.ok(names.includes('deletedAt'), `${collection.slug} keeps deletedAt`)
     assert.ok(names.includes('deletedBy'), `${collection.slug} gains deletedBy`)
     const beforeChange = collection.hooks?.beforeChange ?? []

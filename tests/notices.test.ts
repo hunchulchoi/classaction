@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { flattenAllFields } from 'payload'
 import { NOTICE_NEW_BADGE_DAYS, isNewNotice, publicNoticesWhere, toNoticeItem } from '../src/notices/queries'
 import { Notices } from '../src/collections/Notices'
 import { stampPublishedAt } from '../src/hooks/lawsuit-admin'
@@ -35,7 +36,7 @@ test('toNoticeItem keeps display fields and the badge flag', () => {
 })
 
 test('notices exposes caseNumber and stamps the first publish', () => {
-  const caseNumber = Notices.fields.find((f) => 'name' in f && f.name === 'caseNumber')
+  const caseNumber = flattenAllFields({ fields: Notices.fields }).find((f) => f.name === 'caseNumber')
   assert.ok(caseNumber, '사건번호 말머리 field required')
   const beforeChange = Notices.hooks?.beforeChange ?? []
   assert.ok(beforeChange.includes(stampPublishedAt), 'publishedAt must auto-stamp for the N badge window')

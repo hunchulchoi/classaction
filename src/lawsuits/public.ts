@@ -1,13 +1,13 @@
-import type { Where } from 'payload'
+import { flattenAllFields, type Where } from 'payload'
 import { Lawsuits } from '../collections/Lawsuits'
 
 /** 공개 대시보드 계약 (WEB-001). 라벨·필터·페이지 규칙을 한곳에 둔다. */
 
-const categoryOptions = (Lawsuits.fields.find((f) => 'name' in f && f.name === 'category') as { options: { value: string; label: string }[] }).options
+const categoryOptions = (flattenAllFields({ fields: Lawsuits.fields }).find((f) => f.name === 'category') as { options: { value: string; label: string }[] }).options
 export const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(categoryOptions.map((o) => [o.value, o.label]))
 export const CATEGORY_VALUES = categoryOptions.map((o) => o.value)
 
-const statusOptions = (Lawsuits.fields.find((f) => 'name' in f && f.name === 'recruitmentStatus') as { options: { value: string; label: string }[] }).options
+const statusOptions = (flattenAllFields({ fields: Lawsuits.fields }).find((f) => f.name === 'recruitmentStatus') as { options: { value: string; label: string }[] }).options
 export const STATUS_LABELS: Record<string, string> = Object.fromEntries(statusOptions.map((o) => [o.value, o.label]))
 export const STATUS_VALUES = statusOptions.map((o) => o.value)
 

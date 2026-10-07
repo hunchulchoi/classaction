@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { CollectionConfig } from 'payload'
+import { flattenAllFields, type CollectionConfig } from 'payload'
 import { AuditLogs } from '../src/collections/AuditLogs'
 import { Banners } from '../src/collections/Banners'
 import { FAQs } from '../src/collections/FAQs'
@@ -11,7 +11,7 @@ import { Popups } from '../src/collections/Popups'
 import { Users } from '../src/collections/Users'
 
 function field(collection: CollectionConfig, name: string): Record<string, unknown> | undefined {
-  const candidate = collection.fields?.find((entry) => 'name' in entry && entry.name === name)
+  const candidate = flattenAllFields({ fields: collection.fields }).find((entry) => entry.name === name)
   return candidate as unknown as Record<string, unknown> | undefined
 }
 
@@ -126,7 +126,7 @@ test('user role defaults to editor and is an admin-managed field', () => {
   assert.equal(AuditLogs.admin?.hidden instanceof Function, true)
 })
 
-test('media uploads are image-only, bounded, transformed and administrator-managed', async () => {
+test('media uploads allow editors to add images while existing assets stay administrator-managed', async () => {
   const read = Media.access?.read
   const create = Media.access?.create
   const update = Media.access?.update
@@ -138,7 +138,9 @@ test('media uploads are image-only, bounded, transformed and administrator-manag
   const admin = { id: 1, role: 'admin', _sid: 'active', sessions: [{ id: 'active', expiresAt: new Date(Date.now() + 60_000).toISOString() }] }
   const editor = { ...admin, id: 2, role: 'editor' }
   assert.equal(await create?.({ req: { user: null } } as never), false)
-  assert.equal(await create?.({ req: { user: editor } } as never), false)
+  assert.equal(await create?.({ req: { user: editor } } as never), true, 'content editors can upload photos while writing')
+  assert.equal(await create?.({ req: { user: { ...editor, sessions: [] } } } as never), false)
+  assert.equal(await create?.({ req: { user: { ...editor, role: 'unknown' } } } as never), false)
   assert.equal(await create?.({ req: { user: admin } } as never), true)
   assert.equal(await update?.({ req: { user: editor } } as never), false)
   assert.equal(await remove?.({ req: { user: admin } } as never), false, 'referenced media must not be hard-deleted')
@@ -212,6 +214,20 @@ test('media upload rejects URL fetches that bypass file validation', () => {
   )
 })
 
+test('S3 metadata persistence after a validated upload does not require a second file', () => {
+  const metadata = { filename: 'stored.webp', url: 'https://storage.example/stored.webp' }
+  assert.doesNotThrow(() => prepareMediaUpload({
+    operation: 'update', args: { data: metadata }, req: { context: { skipCloudStorage: true } },
+  } as never))
+  assert.throws(() => prepareMediaUpload({
+    operation: 'create', args: { data: metadata }, req: { context: { skipCloudStorage: true } },
+  } as never), /direct file upload/, 'the internal metadata flag never authorizes a file-less create')
+  assert.throws(() => prepareMediaUpload({
+    operation: 'update', args: { data: { ...metadata, context: { skipCloudStorage: true } } },
+    req: { context: {}, query: { context: { skipCloudStorage: true } } },
+  } as never), /direct file upload/, 'client data and query context cannot bypass file validation')
+})
+
 test('site settings carries the legal footer fields with admin-only updates', async () => {
   const { SiteSettings } = await import('../src/globals/SiteSettings')
   const names = SiteSettings.fields.map((f) => ('name' in f ? f.name : undefined))
@@ -237,7 +253,7 @@ test('assignee is selectable but never replaces the audit actor', async () => {
   const { Notices } = await import('../src/collections/Notices')
   const { FAQs } = await import('../src/collections/FAQs')
   for (const collection of [Lawsuits, Notices, FAQs]) {
-    const assignee = collection.fields.find((f) => 'name' in f && f.name === 'assignee') as { relationTo?: string; required?: boolean } | undefined
+    const assignee = field(collection, 'assignee') as { relationTo?: string; required?: boolean } | undefined
     assert.ok(assignee, `${collection.slug} must offer an assignee`)
     assert.equal(assignee.relationTo, 'users')
     assert.notEqual(assignee.required, true, '담당자 미선택 상태도 저장 가능해야 안내가 동작')
