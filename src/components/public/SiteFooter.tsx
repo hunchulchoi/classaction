@@ -1,5 +1,6 @@
 import { getPayload } from 'payload'
 import config from '@/payload.config'
+import { DemoNotice } from './DemoNotice'
 
 /**
  * 공통 법인 고지 푸터 (WEB-003).
@@ -21,6 +22,7 @@ export async function SiteFooter() {
 
   return (
     <footer className="site-footer">
+      <DemoNotice placement="footer" />
       {items.length > 0 ? <p className="legal-line">{items.join(' · ')}</p> : null}
       {settings?.legalNote ? <p className="legal-note">{settings.legalNote}</p> : null}
       <p>{settings?.legalName ?? '법무법인 지향'} · 집단소송센터</p>

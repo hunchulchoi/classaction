@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { HeaderSearch } from './HeaderSearch'
+import { DemoNotice } from './DemoNotice'
 
 export interface SiteHeaderProps {
   active?: 'lawsuits' | 'notices' | 'search'
@@ -12,6 +13,7 @@ export function SiteHeaderView({ active = 'lawsuits', address, contactPhone, leg
   const contact = [address, contactPhone ? `T. ${contactPhone}` : undefined].filter(Boolean).join(' · ')
   return (
     <header className="site-header">
+      <DemoNotice placement="header" />
       <div className="top-bar">
         <div className="header-inner">{contact || `${legalName || '법무법인 지향'} · 집단소송포털`}</div>
       </div>
