@@ -2,15 +2,26 @@ import Link from 'next/link'
 import { HeaderSearch } from './HeaderSearch'
 import { DemoNotice } from './DemoNotice'
 
+import { maskAddress, maskPhone } from '@/utils/masking'
+
 export interface SiteHeaderProps {
   active?: 'lawsuits' | 'notices' | 'search'
   address?: string | null
   contactPhone?: string | null
   legalName?: string | null
+  maskDemoData?: boolean
 }
 
-export function SiteHeaderView({ active = 'lawsuits', address, contactPhone, legalName }: SiteHeaderProps) {
-  const contact = [address, contactPhone ? `T. ${contactPhone}` : undefined].filter(Boolean).join(' · ')
+export function SiteHeaderView({
+  active = 'lawsuits',
+  address,
+  contactPhone,
+  legalName,
+  maskDemoData = false,
+}: SiteHeaderProps) {
+  const displayAddress = maskDemoData ? maskAddress(address) : address
+  const displayPhone = maskDemoData ? maskPhone(contactPhone) : contactPhone
+  const contact = [displayAddress, displayPhone ? `T. ${displayPhone}` : undefined].filter(Boolean).join(' · ')
   return (
     <header className="site-header">
       <DemoNotice placement="header" />
