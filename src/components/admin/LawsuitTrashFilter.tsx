@@ -25,13 +25,26 @@ export function LawsuitTrashFilter() {
   }, [query.columns, query.where, refineListData, requestedActive, requestedArchive, requestedStatus])
 
   return (
-    <nav aria-label="사건 보관함 필터" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 16 }}>
-      <span role="status">{isArchive ? '적용 필터: 삭제된 사건 (보관함)' : '사건 목록'}</span>
-      {isArchive ? (
-        <Link className="btn btn--style-secondary btn--size-small" href={`${pathname}?status=active`}>전체 사건</Link>
-      ) : (
-        <Link className="btn btn--style-secondary btn--size-small" href={`${pathname}?status=deleted`}>보관함 보기</Link>
-      )}
+    <nav className="cms-trash-filter" aria-label="사건 보관함 필터">
+      <div className="cms-trash-filter__group">
+        <Link
+          className={`cms-trash-filter__tab${!isArchive ? ' is-active' : ''}`}
+          href={`${pathname}?status=active`}
+          aria-current={!isArchive ? 'page' : undefined}
+        >
+          진행·발행 사건
+        </Link>
+        <Link
+          className={`cms-trash-filter__tab${isArchive ? ' is-active' : ''}`}
+          href={`${pathname}?status=deleted`}
+          aria-current={isArchive ? 'page' : undefined}
+        >
+          삭제 보관함
+        </Link>
+      </div>
+      <span className="cms-trash-filter__badge" role="status">
+        {isArchive ? '현재 보기: 삭제 보관함' : '현재 보기: 일반 사건'}
+      </span>
     </nav>
   )
 }

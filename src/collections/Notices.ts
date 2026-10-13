@@ -74,7 +74,7 @@ export const Notices: CollectionConfig = {
     sidebar: ['publicationStatus', 'assignee'],
     hidden: ['bodyMedia'],
     groups: [
-      { label: '연결 사건', collapsed: false, fields: ['lawsuit', 'caseNumber'] },
+      { label: '연결 사건', collapsed: true, fields: ['lawsuit', 'caseNumber'] },
       { label: '공개 주소 및 발행 정보', fields: ['slug', 'publishedAt'] },
       { label: '변경 기록 및 보관', fields: ['auditReason', 'deletedAt', 'deletedBy'] },
     ],

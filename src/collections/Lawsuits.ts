@@ -164,7 +164,7 @@ export const Lawsuits: CollectionConfig = {
     sidebar: ['publicationStatus', 'assignee'],
     hidden: ['bodyMedia'],
     groups: [
-      { label: '사건 기본 설정', collapsed: false, fields: ['category', ['recruitmentStatus', 'stage']] },
+      { label: '사건 기본 설정', collapsed: true, fields: ['category', ['recruitmentStatus', 'stage']] },
       { label: '모집 기간', fields: [['recruitmentStart', 'recruitmentDeadline']] },
       { label: '참여 신청 버튼', fields: ['applicationUrl', ['showCTA', 'ctaPriority']] },
       { label: '공개 주소 및 발행 정보', fields: ['slug', 'publishedAt'] },

@@ -65,7 +65,7 @@ export const FAQs: CollectionConfig = {
     sidebar: ['publicationStatus', 'assignee'],
     hidden: ['bodyMedia'],
     groups: [
-      { label: 'FAQ 기본 설정', collapsed: false, fields: ['lawsuit', 'sortOrder'] },
+      { label: 'FAQ 기본 설정', collapsed: true, fields: ['lawsuit', 'sortOrder'] },
       { label: '발행 정보', fields: ['publishedAt'] },
       { label: '변경 기록 및 보관', fields: ['auditReason', 'deletedAt', 'deletedBy'] },
     ],
