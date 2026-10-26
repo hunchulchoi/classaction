@@ -72,7 +72,12 @@ Stacks > classaction > Environment variables에서 관리. `${VAR:?}`는 필수 
 - sharp `0.35.5`, Payload 하위 undici `7.30.1` 및 Happy DOM `21.0.4`를 적용한다. Payload 버전은 유지한다.
 - Happy DOM은 직접 개발 의존성과 `@lexical/headless` 하위에만 고정한다. v21의 CSS·iframe 원격 로딩 기본 비활성화는 서버 HTML 파싱의 외부 요청 제한 정책에 맞으며, `Window`·`DOMParser` API는 유지된다.
 - `--package-lock-only --ignore-scripts`로 갱신했다. 테스트를 추가하거나 실행하지 않았으며, 최종 앱 빌드는 Portainer 재배포에서 확인한다.
-- 갱신 후 `npm audit --omit=dev`: critical 0 / high 0 / moderate 6건.
-- 남은 moderate는 Payload DB 어댑터의 esbuild 체인과 fast-uri이며, 이번 critical/high 보안 갱신과 별도로 추적한다.
+- 갱신 후 `npm audit --omit=dev`: critical 0 / high 0 / moderate 6건(아래 fast-uri 추가 패치 전).
+- 후속 패치 전 moderate는 Payload DB 어댑터의 esbuild 체인과 fast-uri였다. esbuild 체인은 상위 호환 수정이 필요해 별도로 추적한다.
 - Node `24.22.1`의 실제 배포 이미지에서 Happy DOM `21.0.4`를 격리해 기존 Lexical `withDOM`·headless editor의 HTML → 노드 → HTML 변환을 실행했다. 한국어 문단 보존과 CSS·iframe 로딩 기본 `false`를 확인했다.
 - 변경 근거: [v21.0.0 기본 로딩 정책](https://github.com/capricorn86/happy-dom/releases/tag/v21.0.0), [v21.0.4 보안 수정](https://github.com/capricorn86/happy-dom/releases/tag/v21.0.4).
+
+### fast-uri 추가 보안 패치
+
+- 기존 보안 override를 유지하며 `fast-uri`를 `3.1.8`에서 같은 패치 계열의 `3.1.9`로 고정했다.
+- 이전 감사의 영향 범위 `3.0.0 - 3.1.8`에서 벗어남을 잠금 파일로 확인한다. 전체 레지스트리 감사는 재실행하지 않았으며, 이전 6개 moderate 항목 중 fast-uri 1개를 제거한 잔여는 esbuild 전이 체인의 5개 패키지다.
