@@ -62,6 +62,17 @@ Stacks > classaction > Environment variables에서 관리. `${VAR:?}`는 필수 
 ## 2026-10-26 Node.js 보안 패치
 
 - Dockerfile의 deps/build/run 베이스를 `node:24.22.1-alpine`으로 고정했다.
-- 같은 Node.js 메이저 안에서 보안 패치 버전을 적용하며, 패키지 잠금 파일은 유지한다.
+- 같은 Node.js 메이저 안에서 보안 패치 버전을 적용한다.
 - 이미지 리빌드 후 실제 컨테이너의 `node --version`과 서비스 상태를 확인한다.
 - 검증: 고정 베이스의 `node --version` → `v24.22.1`; `git diff --check` 통과. 전체 앱 빌드는 배포 리빌드에서 확인한다.
+
+### 추가 운영 의존성 보안 패치
+
+- Next.js를 같은 메이저의 `16.4.3`으로 고정하고, SWC·이미지 처리 의존성의 잠금 버전을 함께 갱신했다.
+- sharp `0.35.5`, Payload 하위 undici `7.30.1` 및 Happy DOM `21.0.4`를 적용한다. Payload 버전은 유지한다.
+- Happy DOM은 직접 개발 의존성과 `@lexical/headless` 하위에만 고정한다. v21의 CSS·iframe 원격 로딩 기본 비활성화는 서버 HTML 파싱의 외부 요청 제한 정책에 맞으며, `Window`·`DOMParser` API는 유지된다.
+- `--package-lock-only --ignore-scripts`로 갱신했다. 테스트를 추가하거나 실행하지 않았으며, 최종 앱 빌드는 Portainer 재배포에서 확인한다.
+- 갱신 후 `npm audit --omit=dev`: critical 0 / high 0 / moderate 6건.
+- 남은 moderate는 Payload DB 어댑터의 esbuild 체인과 fast-uri이며, 이번 critical/high 보안 갱신과 별도로 추적한다.
+- Node `24.22.1`의 실제 배포 이미지에서 Happy DOM `21.0.4`를 격리해 기존 Lexical `withDOM`·headless editor의 HTML → 노드 → HTML 변환을 실행했다. 한국어 문단 보존과 CSS·iframe 로딩 기본 `false`를 확인했다.
+- 변경 근거: [v21.0.0 기본 로딩 정책](https://github.com/capricorn86/happy-dom/releases/tag/v21.0.0), [v21.0.4 보안 수정](https://github.com/capricorn86/happy-dom/releases/tag/v21.0.4).
