@@ -1,7 +1,7 @@
 # 개발 환경 및 CI 기준
 
 - 저장소: Forgejo (`origin` remote). CI workflow는 `.forgejo/workflows/ci.yml`에 둔다.
-- Runtime: Node 24.21.0; Payload 현재 공식 최소 요구 Node 24.15.0 이상.
+- Runtime: Node 24.22.1; Payload 현재 공식 최소 요구 Node 24.15.0 이상.
 - 고정 프레임워크: Next.js 16.3.8, React 19.3.0, Payload 3.90.2, PostgreSQL 17, TypeScript 6.0.3.
 - CMS 관리자 로그인은 `/admin/login`, Payload API는 `/api/*`. 공개 최초 가입 API는 닫혀 있다. 최초 관리자 생성은 `.env.local`에 `INITIAL_ADMIN_EMAIL`, 16자 이상 `INITIAL_ADMIN_PASSWORD`를 임시 설정하고 `npm run admin:create-first`를 실행한다. 생성 후 두 변수는 제거하며, 계정/비밀번호는 저장소에 두지 않는다.
 - Payload 기본 CMS 리치 텍스트는 Lexical을 사용한다. 별도 TipTap 클라이언트 패키지는 React 19 호환 버전으로 고정했으며, CMS-101에서 사용자 편집 데이터 모델과 통합 방식을 검증한다. Payload의 공식 TipTap adapter는 확인되지 않아 Payload editor를 TipTap으로 바꿨다고 가정하지 않는다.
@@ -10,7 +10,7 @@
 
 ## 로컬 시작
 
-1. Node 24.21.0과 Docker를 설치한다.
+1. Node 24.22.1과 Docker를 설치한다.
 2. `.env.example`의 `DATABASE_URL`에서 `USER:PASSWORD`를 개발 DB 계정으로 바꾸고 `.env.local`에 설정한다. 호스트는 `dev.devfor.link`, 전용 DB는 `classaction`이다. 마이그레이션을 적용할 계정에는 이 DB의 테이블/시퀀스 생성 및 데이터 쓰기 권한이 필요하다. `PAYLOAD_SECRET`은 32자 이상 난수로 설정하며 `.env.local`은 Git ignore 대상이다.
 3. `npm ci`, `npm run dev`를 실행한다.
 4. 최초 관리자 생성 절차를 수행한 뒤 CMS 로그인은 `http://localhost:3000/admin/login`에서 한다.

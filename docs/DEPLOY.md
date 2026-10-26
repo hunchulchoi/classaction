@@ -46,7 +46,7 @@ Stacks > classaction > Environment variables에서 관리. `${VAR:?}`는 필수 
 
 - `compose.yaml` — Portainer 스택. `image:` 없이 `build:`만 선언(레지스트리 미사용).
 - `compose.dev.yaml` — 로컬 전용 postgres/minio (필요할 때만 `docker compose -f compose.dev.yaml up`)
-- `Dockerfile` — node:24-alpine 3단계 (deps → build → run). `next build`는
+- `Dockerfile` — node:24.22.1-alpine 3단계 (deps → build → run). `next build`는
   `payload.config.ts` import 시 env 검증이 필요해 빌드 전용 placeholder ARG를 쓴다.
   `.npmrc`(`legacy-peer-deps`)도 deps 스테이지에 복사해야 `npm ci`가 통과한다.
 
@@ -58,3 +58,10 @@ Stacks > classaction > Environment variables에서 관리. `${VAR:?}`는 필수 
   Forgejo webhook을 `portainer2.devfor.link`로 변경(웹훅 UUID 동일).
   Traefik `dynamic.yml`에 `sablier-classaction@file` 미들웨어 추가 — 신규 sablier 그룹은
   `~/workspace/conf/traefik/dynamic.yml`에 미들웨어 정의가 없으면 라우터 404 발생.
+
+## 2026-10-26 Node.js 보안 패치
+
+- Dockerfile의 deps/build/run 베이스를 `node:24.22.1-alpine`으로 고정했다.
+- 같은 Node.js 메이저 안에서 보안 패치 버전을 적용하며, 패키지 잠금 파일은 유지한다.
+- 이미지 리빌드 후 실제 컨테이너의 `node --version`과 서비스 상태를 확인한다.
+- 검증: 고정 베이스의 `node --version` → `v24.22.1`; `git diff --check` 통과. 전체 앱 빌드는 배포 리빌드에서 확인한다.
